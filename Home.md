@@ -1,1 +1,12 @@
-Welcome to the deadlock-street-brawl-helper wiki!
+# Deadlock Street Brawl Helper wiki
+
+- [Street Brawl Advisor](Street-Brawl-Advisor) — the mode's rules, the card scoring function, the re-roll maths, the CLI
+- [Screen Reader](Screen-Reader) — how cards, tiers, labels, portraits and your picks are recognised
+- [Overlay](Overlay) — screen capture, the recogniser worker, and the always-on-top window
+- [Tier List](Tier-List) — how heroes and items are graded S, A, B or C
+- [Data Pipeline](Data-Pipeline) — what `fetch-data` downloads, the analytics window, rate limits
+- [Development](Development) — code layout, scripts, checks
+
+Most of these pages started in the [deadlock-optimal-build-finder](https://github.com/Gidntsquia/deadlock-optimal-build-finder/wiki)
+wiki, which this repo was split out of. They were rewritten against this repo's code, so the weights, counts
+and accuracy figures here are the ones this repo actually uses.

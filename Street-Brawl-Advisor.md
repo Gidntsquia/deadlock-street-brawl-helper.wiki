@@ -1,0 +1,90 @@
+# Street Brawl Advisor
+
+Code: `src/brawl/engine.ts`, CLI: `scripts/brawl-cli.ts`.
+
+Street Brawl is the 4v4 mode with no shop, first to 3 round wins. Before each round the game offers three
+sets of three cards and you keep one card per set, with one re-roll of a set per round.
+[`docs/street-brawl-plan.md`](../blob/main/docs/street-brawl-plan.md) has the full plan. The draft shows
+**one set at a time** ("choice 1 of 3" … "3 of 3"), so live advice is per set and the re-roll decision is
+made with the current set only. There are no per-slot caps in Brawl; the 4-active-item cap still applies.
+Rare cards are one tier higher than the set's normal tier; enhanced cards are the same item with better
+numbers.
+
+Souls per round are 5600 / 7400 / 9400 / 11600 / 14000 with a 50 second buy phase, and the tier of each set
+is fixed by round (`item_draft_rounds_per_game_round`, normal tier → rare tier):
+
+| round | set 1 | set 2 | set 3 |
+|---|---|---|---|
+| 1 | 1 → 2 | 2 → 3 | 3 → 4 |
+| 2 | 2 → 3 | 3 → 4 | 3 → 4 |
+| 3 | 2 → 3 | 3 → 4 | 4 → 5 |
+| 4 | 3 → 4 | 3 → 4 | 4 → 5 |
+| 5 | 4 → 5 | 4 → 5 | 4 → 5 |
+
+Of the 251 items in the catalog, 173 are draftable: not disabled, tier 1 or higher, and not a component
+placeholder. 17 of those are tier-5 legendaries that only show up in this mode; they carry a placeholder
+cost of 9999 and the engine keeps them.
+
+## Scoring
+
+`adviseDraft({ round, owned, enemies, sets })` scores every card and returns the jointly best one-per-set
+choice and a re-roll suggestion. Everything in the draft is free and the order is fixed by round, so the
+normal-mode cost-efficiency and buy-time terms are gone. The weights are `BRAWL_WEIGHTS` in `engine.ts`:
+
+```
+score(card) = 1.0  · sqrt(pop)     pop     = matches / matches of the most-picked item OF THE SAME TIER
+            + 1.0  · winLift       (shrunkWR − heroMeanWR) × 10 × pop, K = max(200, 5 % of the tier's top item)
+            + 0.3  · kit           soul-equivalent stat value under the hero's kit multipliers, relative to
+                                   the tier median, clipped at 2× (unpriced items = tier median, i.e. neutral)
+            + 1.0  · (tier − 1)    a rare (tier-bumped) card is a whole tier above the rest of its set
+            + 0.5  · counter       mean over known enemies of (lift vs that enemy − lift vs the field) × 10 × pop
+            + 0.5  · synergy       mean pair win-lift (×10) with items already held (pairs with ≥ 20 matches)
+            + 0.1  · [active]      − 0.5 if 4 actives are already held (Brawl keeps the 4-active cap)
+            + 0.15 · [upgrades an item you hold]
+            + 0.6  · [enhanced]    and kit × 1.25 (the enhanced multiplier is UNVERIFIED; the API has no numbers)
+            − 1.0  · [you already hold this item]
+```
+
+Enemy-filtered rows below 50 matches are ignored, so the counter term only moves on populated pairings.
+
+* Popularity and win-lift are normalised **within tier** because a tier-4 item is picked less often than a
+  tier-1 item mostly because it is offered less often. Cross-tier usage says little about quality. That means
+  the within-tier terms only rank a card among its own tier (spread about 0.2 worst .. 1.4 best, for every
+  tier and hero), so the tier bonus is what compares a rare card with the normal cards next to it. One tier is
+  worth the whole within-tier spread: a median tier-3 card beats the best tier-2 card, and only a tier-3 card
+  that is useless for the hero loses to a top tier-2 pick (everything in the draft is free, so a 3200-soul
+  item is nearly always the better take than a 1600-soul one).
+* With several sets given at once (CLI, offline) the pick is the best of the one-per-set combinations,
+  adding pair synergy between the picks themselves; two copies of the same item in one round are penalised.
+  The app passes the single visible set.
+
+## Re-roll
+
+For each set, the expected best score of three fresh cards is computed exactly from the round's tier pool
+(every draftable item of the tier, `P(max ≤ v) = Π_j F_j(v)` over the per-slot score distributions, mixing
+the normal and rare tier by the rare chance per card). Both the RARE and the ENHANCED flag belong to the
+**slot** and survive a re-roll, so an enhanced slot is drawn enhanced and a rare slot is drawn at the rare
+tier; unseen slots draw each flag at its chance. That is what makes re-rolling a weak rare or enhanced card
+worthwhile: the slot keeps its bonus and only the item is drawn again.
+
+The rare and enhanced chances are the rates seen on screen, 4 rare and 3 enhanced of the 27 fixture cards
+(15 % and 11 %; `RARE_PER_CARD` / `ENHANCED_PER_CARD` in `engine.ts`). They are not the config's weight
+tables, which read as 39 % and 26 % per card and made a fresh set look better than the best card of its
+tier. Set either constant to `null` to fall back to the config.
+
+The set whose best card is expected to be beaten by a fresh draw is the re-roll candidate, taken whenever
+the gain is positive (`REROLL_GAIN_THRESHOLD = 0`). The value of saving the round's one re-roll for a later
+set is shown alongside but does not veto the call; it is backward induction over the later sets' best-of-3
+distributions. The state-dependent terms (synergy, counter, upgrade) are stripped from the current best
+first, so it is on the same scale as the pool.
+
+## CLI
+
+```
+npm run brawl -- --hero 1 --pool                                   # top items per tier, sanity check
+npm run brawl -- --hero 1 --round 2 --owned "Extra Charge,Duration Extender" --enemies "Lash,Seven" \
+    --set "Improved Spirit,Enchanter's Emblem,Swift Striker" --set "Superior Duration,Toxic Bullets,Warp Stone+"
+```
+
+Items are given by name (case-insensitive) or id, up to three `--set` arguments. A trailing `+` marks an
+enhanced card. `--json` prints the picks and scores as JSON instead of the readable breakdown.
