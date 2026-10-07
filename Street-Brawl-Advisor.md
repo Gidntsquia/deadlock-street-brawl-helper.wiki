@@ -41,8 +41,9 @@ score(card) = 1.0  · sqrt(pop)     pop     = matches / matches of the most-pick
             + 0.5  · synergy       mean pair win-lift (×10) with items already held (pairs with ≥ 20 matches)
             + 0.1  · [active]      − 0.5 if 4 actives are already held (Brawl keeps the 4-active cap)
             + 0.15 · [upgrades an item you hold]
-            + 0.9  · [enhanced]    and kit × 1.25 (the enhanced multiplier is UNVERIFIED; the API has no numbers)
-            + 0.6  · carry         [enhanced] only: tiers gained × sqrt(pop) of the best item it builds into
+            + 0.6  · [enhanced]    and kit × 1.25 (the enhanced multiplier is UNVERIFIED; the API has no numbers)
+            + 0.15 · carry         [enhanced] only: tiers gained × sqrt(pop) of the best item it builds into
+                                   (an 800-soul tier-1 card uses 0.9 and 0.6 instead of 0.6 and 0.15)
             − 1.0  · [you already hold this item]
 ```
 
@@ -57,9 +58,10 @@ Enemy-filtered rows below 50 matches are ignored, so the counter term only moves
   item is nearly always the better take than a 1600-soul one).
 * An enhanced item stays enhanced when it is upgraded (enhanced Grit becomes an enhanced Divine Barrier), so an
   enhanced card also earns `carry`: how many tiers its best upgrade sits above it times the square root of that
-  upgrade's within-tier popularity. Enhanced Extra Spirit (into Boundless Spirit) gains about 1.0 from it, enhanced
-  Mystic Burst (into Tankbuster) about 0.3, and an item that builds into nothing gains 0. A good enhanced 800 card
-  therefore beats a strong rare tier-2 card.
+  upgrade's within-tier popularity. It counts for little in general (0.15) and a lot in the 800-soul set (0.6), the
+  only set of its kind: round 1 is fought mostly on that item and a tier-1 item has the longest upgrade path ahead.
+  There enhanced Extra Spirit (into Boundless Spirit) gains about 1.7 from carry and the flat bonus is 0.9, so a good
+  enhanced 800 card beats a strong rare tier-2 card; enhanced Mystic Burst (into Tankbuster) gains about 0.3.
 * With several sets given at once (CLI, offline) the pick is the best of the one-per-set combinations,
   adding pair synergy between the picks themselves; two copies of the same item in one round are penalised.
   The app passes the single visible set.
@@ -70,9 +72,9 @@ For each set, the expected best score of three fresh cards is computed exactly f
 (every draftable item of the tier, `P(max ≤ v) = Π_j F_j(v)` over the per-slot score distributions, mixing
 the normal and rare tier by the rare chance per card). Both the RARE and the ENHANCED flag belong to the
 **slot** and survive a re-roll, so an enhanced slot is drawn enhanced and a rare slot is drawn at the rare
-tier; unseen slots draw each flag at its chance. Within a tier, the config's `item_drafts[tier].bucket` splits
-draws between a normal and a good bucket (40/60 for tier 1) without listing the good items; the normal share is
-spread evenly and the good share by popularity. That is what makes re-rolling a weak rare or enhanced card
+tier; unseen slots draw each flag at its chance. Items are drawn evenly within a tier, except tier 1: the config's
+`item_drafts[1].bucket` splits those draws 40/60 between a normal and a good bucket without listing the good items,
+so the normal share is spread evenly and the good share by popularity. That is what makes re-rolling a weak rare or enhanced card
 worthwhile: the slot keeps its bonus and only the item is drawn again.
 
 The rare and enhanced chances are the rates seen on screen, 4 rare and 3 enhanced of the 27 fixture cards
@@ -82,7 +84,7 @@ tier. Set either constant to `null` to fall back to the config.
 
 Example: Infernus, round 1, set 1 offers Healbane (rare), enhanced Mystic Burst and Mystic Regeneration. A
 re-roll keeps a rare tier-2 slot and an enhanced tier-1 slot, and the chance of an enhanced Extra Spirit, Extended
-Magazine or Rapid Rounds in that slot makes the fresh set worth 2.64 against Healbane's 2.17, more than the 0.36
+Magazine or Rapid Rounds in that slot makes the fresh set worth 2.61 against Healbane's 2.17, more than the 0.31
 that holding the re-roll is worth: re-roll.
 
 The set whose best card is expected to be beaten by a fresh draw is the re-roll candidate, taken whenever
