@@ -41,7 +41,8 @@ score(card) = 1.0  · sqrt(pop)     pop     = matches / matches of the most-pick
             + 0.5  · synergy       mean pair win-lift (×10) with items already held (pairs with ≥ 20 matches)
             + 0.1  · [active]      − 0.5 if 4 actives are already held (Brawl keeps the 4-active cap)
             + 0.15 · [upgrades an item you hold]
-            + 0.6  · [enhanced]    and kit × 1.25 (the enhanced multiplier is UNVERIFIED; the API has no numbers)
+            + 0.9  · [enhanced]    and kit × 1.25 (the enhanced multiplier is UNVERIFIED; the API has no numbers)
+            + 0.6  · carry         [enhanced] only: tiers gained × sqrt(pop) of the best item it builds into
             − 1.0  · [you already hold this item]
 ```
 
@@ -54,6 +55,11 @@ Enemy-filtered rows below 50 matches are ignored, so the counter term only moves
   worth the whole within-tier spread: a median tier-3 card beats the best tier-2 card, and only a tier-3 card
   that is useless for the hero loses to a top tier-2 pick (everything in the draft is free, so a 3200-soul
   item is nearly always the better take than a 1600-soul one).
+* An enhanced item stays enhanced when it is upgraded (enhanced Grit becomes an enhanced Divine Barrier), so an
+  enhanced card also earns `carry`: how many tiers its best upgrade sits above it times the square root of that
+  upgrade's within-tier popularity. Enhanced Extra Spirit (into Boundless Spirit) gains about 1.0 from it, enhanced
+  Mystic Burst (into Tankbuster) about 0.3, and an item that builds into nothing gains 0. A good enhanced 800 card
+  therefore beats a strong rare tier-2 card.
 * With several sets given at once (CLI, offline) the pick is the best of the one-per-set combinations,
   adding pair synergy between the picks themselves; two copies of the same item in one round are penalised.
   The app passes the single visible set.
@@ -64,7 +70,9 @@ For each set, the expected best score of three fresh cards is computed exactly f
 (every draftable item of the tier, `P(max ≤ v) = Π_j F_j(v)` over the per-slot score distributions, mixing
 the normal and rare tier by the rare chance per card). Both the RARE and the ENHANCED flag belong to the
 **slot** and survive a re-roll, so an enhanced slot is drawn enhanced and a rare slot is drawn at the rare
-tier; unseen slots draw each flag at its chance. That is what makes re-rolling a weak rare or enhanced card
+tier; unseen slots draw each flag at its chance. Within a tier, the config's `item_drafts[tier].bucket` splits
+draws between a normal and a good bucket (40/60 for tier 1) without listing the good items; the normal share is
+spread evenly and the good share by popularity. That is what makes re-rolling a weak rare or enhanced card
 worthwhile: the slot keeps its bonus and only the item is drawn again.
 
 The rare and enhanced chances are the rates seen on screen, 4 rare and 3 enhanced of the 27 fixture cards
@@ -72,9 +80,14 @@ The rare and enhanced chances are the rates seen on screen, 4 rare and 3 enhance
 tables, which read as 39 % and 26 % per card and made a fresh set look better than the best card of its
 tier. Set either constant to `null` to fall back to the config.
 
+Example: Infernus, round 1, set 1 offers Healbane (rare), enhanced Mystic Burst and Mystic Regeneration. A
+re-roll keeps a rare tier-2 slot and an enhanced tier-1 slot, and the chance of an enhanced Extra Spirit, Extended
+Magazine or Rapid Rounds in that slot makes the fresh set worth 2.64 against Healbane's 2.17, more than the 0.36
+that holding the re-roll is worth: re-roll.
+
 The set whose best card is expected to be beaten by a fresh draw is the re-roll candidate, taken whenever
 the gain is positive (`REROLL_GAIN_THRESHOLD = 0`). The value of saving the round's one re-roll for a later
-set is shown alongside but does not veto the call; it is backward induction over the later sets' best-of-3
+set is shown alongside and vetoes the call when it is at least the gain; it is backward induction over the later sets' best-of-3
 distributions. The state-dependent terms (synergy, counter, upgrade) are stripped from the current best
 first, so it is on the same scale as the pool.
 
