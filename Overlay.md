@@ -34,6 +34,29 @@ the game has the foreground. Cards sit at fixed positions and print their name: 
 line and the set is accepted once the same three cards and labels hold for 300 ms (1.2 s when the labels
 change under the same cards). A set you already picked from is never advised again.
 
+## The state machine
+
+The app follows the match the way Street Brawl runs it: rounds 1 to 5, three choices per round, one re-roll per
+game. `src/brawl/brawlState.ts` is a pure state machine (`tracker.ts` runs it inside the worker). It reads each
+thing once, when the game changes it.
+
+- **Round start.** The round banner is probed with the same tiny screen read as the CHOICE glyph. A hit turns
+  capture on, warms the OCR engines and logs `round.start`, so the first card does not pay for the warm-up.
+- **Cards one at a time.** A card's name line is read as soon as it holds still for two frames. A locked slot is
+  never read again while its line looks the same. Plates, the take mark and the re-roll call appear together
+  once all three slots are locked, then stay frozen. Until then the overlay says `Reading`.
+- **Re-roll.** Same CHOICE label and all three name lines blank is a re-roll. The slots clear and the new cards
+  are read the same way. After one is seen, no re-roll is advised again that round.
+- **Picks.** The pick is read from the closing set (within 400 ms of the close). If it cannot be read, the
+  advised card is assumed and the owned grid is read once to check; a mismatch corrects the owned list and logs
+  `owned.corrected`. The grid is not read every frame.
+- **Resync.** The ROUND and CHOICE label is the only thing compared every frame. A label that does not follow on
+  from the tracked place resets to it, reads the cards, grid and re-roll caption again, and the status says
+  `Resynced to round N choice M`. F8 forces the same. Round labels going backwards start a new match.
+
+The session report lists, per draft, the reads per slot, resyncs, where the pick came from (`read`, `assumed`
+or `grid`) and the advice time. `npm run brawl:replay` prints the same.
+
 ## Debug mode and test mode
 
 Debug mode is on in development and in any `-rc` version, and off in a final release. Ctrl+Shift+D opens the
