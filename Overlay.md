@@ -41,7 +41,7 @@ game. `src/brawl/brawlState.ts` is a pure state machine (`tracker.ts` runs it in
 thing once, when the game changes it.
 
 - **Round start.** The round banner is probed with the same tiny screen read as the CHOICE glyph. A hit turns
-  capture on, warms the OCR engines and logs `round.start`, so the first card does not pay for the warm-up.
+  capture on and logs `round.start`. The name reader is already warm: it is started and warmed when the app opens ([Name Reader](Name-Reader)).
 - **Cards one at a time.** A card's name line is read as soon as it holds still for two frames. A locked slot is
   never read again while its line looks the same. Plates, the take mark and the re-roll call appear together
   once all three slots are locked, then stay frozen. Until then the overlay says `Reading`.
