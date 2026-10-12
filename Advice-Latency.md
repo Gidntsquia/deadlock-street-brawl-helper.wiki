@@ -1,44 +1,58 @@
 # Advice latency
 
-How long after a draft set shows on screen the new app draws its plates, against the old app's plates in the user's OBS recording (1280x720, 4 fps analysis).
+How long after a draft set shows on screen the app draws its plates, measured on the user's OBS recording of real Street Brawl play
+(1280x720), against the old app's plates in the same footage.
 
-- Old app: teal plates in the footage, found by colour. `oldMs` is the plate time minus the time the first card showed (`appear`). Source: `scripts/video-truth/footage-latency.json`.
-- New app: the real worker replayed on a virtual clock over the same crops, with recorded name-read times charged. A guard test (`footage-latency.test.ts`) fails if any set is not faster than its old plate.
-- Live: with test mode playing the recording, every plate shows `Score: <n> <ms> ms` and each set adds a row to `userData/video-latency.json` with capture, read, ocr, settle and draw times. **The live run needs a person to play the recording, so no live rows are published here yet.** The replay column below is the stand-in. Replay frames are 250 ms apart; the live app sees a picture about every 67 ms.
+## Method
 
-| Stretch | Draft | Appears (s) | Old plate (s) | Old ms | New ms (replay) |
-|---|---|---|---|---|---|
-| s0 | d001 | 3.5 | - | - | 1106 |
-| s0 | d002 | 7 | - | - | 1108 |
-| s0 | d002 | 10 | 12.75 | 2750 | 1091 |
-| s1 | d003 | 192.5 | 195 | 2500 | 1138 |
-| s1 | d004 | 197.75 | 201.5 | 3750 | 1025 |
-| s1 | d005 | 205 | - | - | 1340 |
-| s1 | d005 | 212 | 214.5 | 2500 | 2297 |
-| s2 | d006 | 392.25 | 399.25 | 7000 | 1337 |
-| s2 | d007 | 401.75 | 405.75 | 4000 | 1314 |
-| s2 | d007 | 428 | 430.75 | 2750 | 1568 |
-| s2 | d008 | 432.25 | 437 | 4750 | 1042 |
-| s3 | d009 | 1145.5 | 1147.75 | 2250 | 1115 |
-| s3 | d010 | 1150 | - | - | 1382 |
-| s3 | d010 | 1155.75 | 1158 | 2250 | 1336 |
-| s3 | d011 | 1159.75 | 1162.5 | 2750 | 1371 |
-| s4 | d012 | 1337.75 | - | - | 1873 |
-| s4 | d013 | 1348 | 1350.25 | 2250 | 1117 |
-| s4 | d014 | 1351.5 | 1353.75 | 2250 | 1106 |
-| s5 | d015 | 1550.5 | 1553.25 | 2750 | 1100 |
-| s5 | d016 | 1556.5 | 1561 | 4500 | 32 |
-| s5 | d017 | 1563.5 | 1565.25 | 1750 | 1064 |
-| s6 | d018 | 2243.5 | - | - | 1399 |
-| s6 | d019 | 2247.25 | 2249 | 1750 | 1051 |
-| s6 | d020 | 2251.75 | 2253.75 | 2000 | 1059 |
-| s7 | d021 | 2491.5 | 2494.25 | 2750 | 522 |
-| s7 | d022 | 2497.75 | 2500 | 2250 | 1049 |
-| s7 | d023 | 2502.25 | 2504.25 | 2000 | 1048 |
-| s8 | d024 | 2639.25 | 2641.5 | 2250 | 1026 |
-| s8 | d025 | 2644.75 | 2648.75 | 4000 | 1111 |
-| s8 | d026 | 2653 | - | - | 1119 |
-| s8 | d026 | 2658.75 | 2661 | 2250 | 1027 |
-| s9 | d026x | 2809.5 | - | - | 789 |
-| s9 | d027 | 2811.5 | 2814.25 | 2750 | 1597 |
-| s9 | d028 | 2816.75 | 2818.5 | 1750 | 1079 |
+- `npm run win:latency` starts the real Windows app headless (nothing on screen), puts test mode's `Deadlock` window on the
+  recording and plays each labelled stretch at normal speed, padded 1 s. The app finds, captures, reads and advises it exactly as
+  it would the game.
+- Start mark: `appear`, the video time the first card of the set shows (hand-checked, `scripts/video-truth/labels.json`). New ms is
+  the time the overlay drew the plates minus `appear`. Old ms is the old app's teal plate in the footage minus `appear`
+  (`scripts/video-truth/footage-latency.json`).
+- Columns: capture (frame to worker), read (worker reads), ocr (round trip of the last name read), settle (draft gate hold), draw
+  (overlay). A set with a card hidden by a tooltip counts when the other cards are advised and the hidden one shows `?`.
+- Text reads only: a card's item comes from its name line. A card whose name will not read gets a grey `?` at 1.0 s and upgrades
+  the moment it reads.
+
+Run: 2026-10-11 20:45 US Eastern, machine `Jaxon-PC (Intel(R) Core(TM) i7-10700KF CPU @ 3.80GHz, 16 threads)`, commit `61953b4`, runs: 1.
+
+Result: 26 sets, 8 under 1000 ms, 0 wrong. Summary line: `win:latency 2026-10-12T00:45:17.842Z 61953b4: 26 rows, 8 ok, max 1816 ms, median 1198 ms, 0 wrong.`
+
+| Stretch | Draft | Items | Old ms | New ms | Faster by | Capture | Read | OCR | Settle | Draw | Re-roll | Wrong | Result |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| s0 | d002 | Infuser, Cheat Death, Mystic Reverb | 2750 | 1626 | 1124 | 61 | 216 | 712 | 0 | 4 | no | no | >= 1000 ms |
+| s1 | d003 | Superior Cooldown, Warp Stone, Surge of Power | 2500 | 1454 | 1046 | 52 | 169 | 658 | 316 | 4 | no | no | >= 1000 ms |
+| s1 | d004 | Counterspell, Tesla Bullets, Express Shot | 3750 | 1026 | 2724 | 42 | 92 | 296 | 79 | 2 | no | no | >= 1000 ms |
+| s1 | d005 | Boundless Spirit, Silencer | 2500 | 1160 | 1340 | 59 | 137 | 89 | 0 | 1 | no | no | >= 1000 ms (covered card shown as ?) |
+| s2 | d006 | Ricochet, Healing Tempo, Transcendent Cooldown | 7000 | 1524 | 5476 | 52 | 222 | 684 | 0 | 2 | no | no | >= 1000 ms |
+| s2 | d007 | Lightning Scroll, Ricochet, Runed Gauntlets | 4000 | 1435 | 2565 | 29 | 224 | 202 | 0 | 2 | no | no | >= 1000 ms |
+| s2 | d007 | Boundless Spirit, Crippling Headshot, Eternal Gift | 2750 | 1631 | 1119 | 43 | 50 | 317 | 0 | 4 | no | no | >= 1000 ms |
+| s2 | d008 | Colossus, Indomitable, Mystic Reverb | 4750 | 1269 | 3481 | 45 | 145 | 237 | 106 | 5 | no | no | >= 1000 ms |
+| s3 | d009 | Extra Spirit, Mystic Burst, Mystic Regeneration | 2250 | 981 | 1269 | 35 | 222 | 256 | 0 | 3 | no | no | under 1000 ms |
+| s3 | d010 | Active Reload, Bullet Lifesteal, Decay | 2250 | 1155 | 1095 | 45 | 140 | 172 | 0 | 5 | no | no | >= 1000 ms |
+| s3 | d011 | Spirit Snatch, Spirit Rend, Heroic Aura | 2750 | 1349 | 1401 | 25 | 364 | 290 | 0 | 3 | no | no | >= 1000 ms |
+| s4 | d013 | Lifestrike, Spirit Resilience, Metal Skin | 2250 | 1035 | 1215 | 30 | 220 | 149 | 33 | 2 | no | no | >= 1000 ms |
+| s4 | d014 | Toxic Bullets, Counterspell, Healing Nova | 2250 | 1147 | 1103 | 30 | 256 | 198 | 0 | 2 | no | no | >= 1000 ms |
+| s5 | d015 | Quicksilver Reload, Enchanter's Emblem, Return Fire | 2750 | 1330 | 1420 | 45 | 150 | 642 | 237 | 3 | no | no | >= 1000 ms |
+| s5 | d016 | Escalating Resilience, Dispel Magic, Tesla Bullets | 4500 | 73 | 4427 | 32 | 142 | 166 | 0 | 1 | no | no | under 1000 ms |
+| s5 | d017 | Indomitable, Scourge, Juggernaut | 1750 | 952 | 798 | 31 | 251 | 201 | 0 | 2 | no | no | under 1000 ms |
+| s6 | d019 | Escalating Resilience, Weapon Shielding, Healbane | 1750 | 921 | 829 | 29 | 149 | 285 | 32 | 3 | no | no | under 1000 ms |
+| s6 | d020 | Inhibitor, Hollow Point, Healing Nova | 2000 | 1201 | 799 | 77 | 196 | 483 | 0 | 5 | no | no | >= 1000 ms |
+| s7 | d021 | Healing Booster, Trophy Collector, Bullet Resist Shredder | 2750 | 743 | 2007 | 41 | 165 | 375 | 68 | 3 | no | no | under 1000 ms |
+| s7 | d022 | Shadow Weave, Torment Pulse, Toxic Bullets | 2250 | 1198 | 1052 | 50 | 125 | 315 | 118 | 6 | no | no | >= 1000 ms |
+| s7 | d023 | Burst Fire, Alchemical Fire, Rapid Recharge | 2000 | 1550 | 450 | 83 | 71 | 556 | 0 | 20 | no | no | >= 1000 ms |
+| s8 | d024 | Spirit Shredder, Spirit Sap | 2250 | 649 | 1601 | 27 | 462 | 544 | 0 | 3 | no | no | under 1000 ms (covered card shown as ?) |
+| s8 | d025 | Heroic Aura, Spirit Resilience, Superior Duration | 4000 | 994 | 3006 | 33 | 220 | 182 | 0 | 3 | no | no | under 1000 ms |
+| s8 | d026 | Spiritual Overflow, Witchmail, Crippling Headshot | 2250 | 888 | 1362 | 25 | 180 | 136 | 0 | 2 | no | no | under 1000 ms |
+| s9 | d027 | Heroic Aura, Spirit Rend, Superior Cooldown | 2750 | 1816 | 934 | 61 | 30 | 378 | 0 | 5 | no | no | >= 1000 ms |
+| s9 | d028 | Escalating Exposure, Juggernaut, Frenzy | 1750 | 1224 | 526 | 61 | 197 | 485 | 0 | 5 | no | no | >= 1000 ms |
+
+## Why some sets are over 1000 ms
+
+The game deals the three cards one after another over up to 1.5 s after `appear`, and the last card's name line fades in: it reads
+blank or garbled for 100 to 350 ms after its circle shows. The plates appear within one frame of the first clean read of the last
+card. The sets over 1000 ms are the ones whose last name line first shows ink 850 ms or more after `appear`; no read can be faster
+than the card it reads. Every set is still advised well before the old app's plate.
+
