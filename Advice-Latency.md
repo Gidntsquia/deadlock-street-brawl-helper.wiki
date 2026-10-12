@@ -1,5 +1,46 @@
 # Advice latency
 
+Target: advice drawn within 400 ms of the last card landing (the first frame all three card circles hold a card, logged as `card.land`), judged per draft on the median of 3 headless runs. The earlier measure, ms from `appear`, includes the up to 1.5 s the game spends dealing the cards, which no reader can shorten. Icon branch: text only (a card's item comes from its name line; no icon read decides anything).
+
+Run: 2026-10-12 00:10 US Eastern (3 runs, about 12 min), machine `Jaxon-PC (Intel i7-10700KF, 16 threads)`, commit `bc0734e`, host load at run start/end 100->96 %, 95->96 %, 99->96 % (other jobs were using the machine).
+
+Result: FAIL. 2 of 26 drafts pass on the median, 0 wrong, from last card max 1523 ms, median 597 ms. Summary: `win:latency 2026-10-12T04:10:06.928Z bc0734e: 3 run(s), 78 rows, 6 rows <= 400 ms from last card, 2/26 drafts pass (median), from last max 1523 ms, median 597 ms, 0 wrong.`
+
+The OCR round trip dominates under load (helper 30 ms, page hop up to 1.4 s). Re-run on a quiet host to judge.
+
+```
+set       label items                                            old  last  best   med worst   ocr settl verdict
+s0 d002   Infuser, Cheat Death, Mystic Reverb                   2750  1020   359   530   595   594     0 median > 400 ms
+s1 d003   Superior Cooldown, Warp Stone, Surge of Power         2500   885   430   617  1443  1142     0 median > 400 ms
+s1 d004   Counterspell, Tesla Bullets, Express Shot             3750   839   451   758   818   611     0 median > 400 ms
+s1 d005   Boundless Spirit, Crushing Fists, Silencer            2500   775   726   890  1031   257     0 ok (covered slot ?)
+s2 d006   Ricochet, Healing Tempo, Transcendent Cooldown        7000  1049   769   822  1265   775     0 median > 400 ms
+s2 d007   Lightning Scroll, Ricochet, Runed Gauntlets           4000  1257   678   700   771   488     0 median > 400 ms
+s2 d007   Boundless Spirit, Crippling Headshot, Eternal Gift    2750  1072  1015  1015  1015   650     0 no advice
+s2 d008   Colossus, Indomitable, Mystic Reverb                  4750   903   641   643   820   498     0 median > 400 ms
+s3 d009   Extra Spirit, Mystic Burst, Mystic Regeneration       2250   941   211   494   805   335     0 median > 400 ms
+s3 d010   Active Reload, Bullet Lifesteal, Decay                2250  1008   134   523   533   401     0 median > 400 ms
+s3 d011   Spirit Snatch, Spirit Rend, Heroic Aura               2750  1248   314   588   710   615     0 median > 400 ms
+s4 d013   Lifestrike, Spirit Resilience, Metal Skin             2250   977   430   465   524   523     0 median > 400 ms
+s4 d014   Toxic Bullets, Counterspell, Healing Nova             2250   921   486   497   582   598     0 median > 400 ms
+s5 d015   Quicksilver Reload, Enchanter's Emblem, Return Fire   2750   848   582   639   705   834   106 median > 400 ms
+s5 d016   Escalating Resilience, Dispel Magic, Tesla Bullets    4500   -49   394   486   545   524     2 median > 400 ms
+s5 d017   Indomitable, Scourge, Juggernaut                      1750   942   483   512   607   687     0 median > 400 ms
+s6 d019   Escalating Resilience, Weapon Shielding, Healbane     1750   798   519   636   636   540   200 no advice
+s6 d020   Inhibitor, Hollow Point, Healing Nova                 2000   771   490   567   787   626     0 median > 400 ms
+s7 d021   Healing Booster, Trophy Collector, Bullet Resist Shr  2750   609   853   974   974   960   170 no advice
+s7 d022   Shadow Weave, Torment Pulse, Toxic Bullets            2250   898   448   656   656   395   191 no advice
+s7 d023   Burst Fire, Alchemical Fire, Rapid Recharge           2000   998   368   401   626   591     0 median > 400 ms
+s8 d024   Spirit Shredder, Spirit Sap, Melee Charge             2250  -139  1147  1210  1523   951     0 ok (covered slot ?)
+s8 d025   Heroic Aura, Spirit Resilience, Superior Duration     4000   913   423   580   593   615     0 median > 400 ms
+s8 d026   Spiritual Overflow, Witchmail, Crippling Headshot     2250   766   597   642   983   541     0 median > 400 ms
+s9 d027   Heroic Aura, Spirit Rend, Superior Cooldown           2750  1584   518   557   749   792     0 median > 400 ms
+s9 d028   Escalating Exposure, Juggernaut, Frenzy               1750   963   581   720   879   639     0 median > 400 ms
+win:latency 2026-10-12T04:10:06.928Z bc0734e: 3 run(s), 78 rows, 6 rows <= 400 ms from last card, 2/26 drafts pass (median), from last max 1523 ms, median 597 ms, 0 wrong, load 100->96 % 95->96 % 99->96 %. FAIL: run 3 s2 d007 (no advice), run 3 s6 d019 (no advice), run 3 s7 d021 (no advice), run 3 s7 d022 (no advice), s0 d002 (median > 400 ms), s1 d003 (median > 400 ms), s1 d004 (median > 400 ms), s2 d006 (median > 400 ms), s2 d007 (median > 400 ms), s2 d008 (median > 400 ms), s3 d009 (median > 400 ms), s3 d010 (median > 400 ms), s3 d011 (median > 400 ms), s4 d013 (median > 400 ms), s4 d014 (median > 400 ms), s5 d015 (median > 400 ms), s5 d016 (median > 400 ms), s5 d017 (median > 400 ms), s6 d020 (median > 400 ms), s7 d023 (median > 400 ms), s8 d025 (median > 400 ms), s8 d026 (median > 400 ms), s9 d027 (median > 400 ms), s9 d028 (median > 400 ms)
+```
+
+Older page below (ms from `appear`, 2026-10-11).
+
 How long after a draft set shows on screen the app draws its plates, measured on the user's OBS recording of real Street Brawl play
 (1280x720), against the old app's plates in the same footage.
 
