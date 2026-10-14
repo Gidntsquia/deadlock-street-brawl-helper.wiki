@@ -56,6 +56,16 @@ Enemy-filtered rows below 50 matches are ignored, so the counter term only moves
   worth the whole within-tier spread: a median tier-3 card beats the best tier-2 card, and only a tier-3 card
   that is useless for the hero loses to a top tier-2 pick (everything in the draft is free, so a 3200-soul
   item is nearly always the better take than a 1600-soul one).
+* **Per-hero enhanced factor.** The enhanced part (flat bonus, carry and the kit x 1.25 term) is multiplied by a factor
+  between 0 and 1 for that hero and item (`enhancedFactor` in `kit.ts`). An item whose enhancement boosts weapon damage
+  (Ricochet, from the user's judgement; the API has no numbers, so UNVERIFIED) keeps only the hero's weapon-damage use:
+  Infernus deals little weapon damage, his bullets carry on-hit effects, so he keeps 0.2 and enhanced Ricochet adds
+  about 0.13 instead of 0.6. Items with no priced stat lines get a floor of 0.5. The tooltip row reads
+  `Enhanced +0.12 (weapon stats, little use for Infernus)`.
+* **Legendary weight.** When a re-roll refills a rare (legendary) slot, items graded S for the hero within their tier are
+  `legendaryS` (4) times as likely as the rest. Legendary items come late and some are game-breaking, so rerolling a
+  weak legendary for a chance at a top one is worth more than the average legendary says.
+* No veto: the engine's gain math alone decides a re-roll, even with an S or A card in the set.
 * An enhanced item stays enhanced when it is upgraded (enhanced Grit becomes an enhanced Divine Barrier), so an
   enhanced card also earns `carry`: how many tiers its best upgrade sits above it times the square root of that
   upgrade's within-tier popularity. It counts for little in general (0.15) and a lot in the 800-soul set (0.6), the
