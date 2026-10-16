@@ -79,8 +79,8 @@ Enemy-filtered rows below 50 matches are ignored, so the counter term only moves
 ## Ability order editor
 
 The ability order editor stays collapsed under `Ability order for <hero>`. Open it and it looks like the game's
-ability upgrade panel (the same picture the overlay shows after a draft): your four abilities in bar order with their
-keys, and above each one the 1, 2 and 5 point upgrades, bottom to top.
+ability upgrade panel (the same picture the overlay shows after a draft): your four abilities in bar order, labelled
+1, 2, 3 and 4 (their place on the bar, not your keybinds), and above each one the 1, 2 and 5 point upgrades, bottom to top.
 
 - Pick a round with the `Round 1` to `Round 5` buttons. The title shows `Round N: X points, Y left` (Street Brawl hands
   out 6/6/5/5/10 points; unspent points carry over).
