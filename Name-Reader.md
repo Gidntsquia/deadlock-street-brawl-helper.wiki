@@ -1,6 +1,6 @@
 # Name reader
 
-The app reads three pieces of text on screen: each draft card's item name, the hero name on the loading screen, and the
+The app reads three pieces of text on screen: each draft card's item name, the hero name on the loading screen (turned into dark letters on white, 60 px tall, before the read: the raw colour crop read as nothing at 1920x1080), and the
 "N Re-Roll Remaining" caption. After 0.4.0 these are read by **Windows OCR** (Windows.Media.Ocr, part of Windows 10 and 11),
 not Tesseract. Nothing extra is installed and no window opens: the app starts one hidden PowerShell helper when it opens,
 warms it with one test picture, and sends it each text crop.

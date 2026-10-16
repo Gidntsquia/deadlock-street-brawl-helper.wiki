@@ -30,10 +30,31 @@ hand-drawn since no screenshot of it exists yet; an unreadable digit leaves the 
 The eight portraits in the top bar are matched with a circular mask against each hero's card art cropped to
 the head. The player's own portrait is the one drawn as a square-topped tile rather than a circle
 (`readSelfSlot`: two full-height vertical edges about a portrait apart, with the tile fill differing from
-the bar background beside it). The capture switches the app to that hero, so the advisor follows whoever is
-being played without picking a hero by hand. While the "round starting" banner is up every slot is a tile,
+the bar background beside it). The portrait is only a fallback for the hero (see below). While the "round starting" banner is up every slot is a tile,
 so those frames are skipped. The side holding the player's hero is the player's team and the other four are
 the enemies. A hovered portrait reads as unknown, so the enemy list fills in over a few frames.
+
+## Which hero the advice uses
+
+1. **A hero you pick by hand** in the app always wins.
+2. **The loading screen.** "Joining the fight as INFERNUS" is read while the loading screen is up (the name box is
+   sent to the name reader every 2.5 s, up to 12 times). That hero holds for the whole match; no portrait read
+   changes it. The next loading screen starts a new match with its own hero, so playing Kelvin and then Graves
+   switches at the second loading screen.
+3. **The scoreboard portrait**, only when no loading screen was read this match (the app was started mid-match, or
+   the read failed). The app then says it is guessing: the status line reads `Hero guessed from portraits: <name>.
+   Pick the hero to correct.`, the hero pill carries a `guessed` tag, and the overlay shows `Hero guessed: <name>`
+   for 5 s on the first draft. A loading read or a hand pick clears all three.
+4. Nothing read: the hero picked in the window, with the line `Hero not read. Using <name>`.
+
+A new match starts at a loading screen, or at round 1 choice 1 (or a round lower than one already seen) with no
+loading screen in the last 5 minutes. A loading read is never used for more than 60 minutes.
+
+Why the loading screen first: the portrait reader can take an enemy's portrait for your own. In the 2026-10-15
+recording, at 11:31, it read an enemy McGinnis as the player while the player was Infernus (the frame is pinned in
+`scripts/fixtures/hero-misread/`). Release 0.4.0 did this more often (it lacked a later fix to the own-tile test),
+which is how an Infernus game was advised as Viscous. `scripts/__tests__/hero-replay.test.ts` replays every
+labelled draft of both recordings: Infernus throughout, from the loading screen in every match that shows one.
 
 ## Reading your picks
 

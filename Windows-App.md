@@ -10,6 +10,16 @@ Start Deadlock in borderless windowed mode, then launch the exe: capture starts 
 
 The overlay is blank (its window hidden) at all other times: it only appears while the item draft screen is up, and for about 15 seconds after the draft closes, when a picture of the game's ability points panel shows this round's standard points highlighted (earlier rounds greyed with a check). The app reads the game through Chromium's older window capturer, so there is no yellow capture outline around the Deadlock window. If Deadlock isn't running, the app says "Deadlock window not found" instead of capturing some other window (matched by the game's exact window title, so the app's own window is never mistaken for it). The browser path still works cross-platform and needs no packaging.
 
+## First-run check
+
+The first time the app opens it shows three checks: Borderless, window size, and capture, each with `Show me` (test
+mode). The tray entry `First-run check` opens it again. Borderless and true fullscreen both have no title bar, so the
+app cannot tell them apart from the window alone. If the screen reads solid black for 10 seconds in a row while
+Deadlock is in front and fills its monitor, the capture line shows the hint `Capture reads black. If Deadlock is in
+Fullscreen, switch to Borderless Windowed`. A short dark screen (loading, lobby, a fade) never shows it: any picture,
+draft, round banner or loading-screen name clears it at once. (Before, 3 black reads in a row were enough, so a
+borderless loading screen got the fullscreen verdict.) The debug log records each change as `probe.black`.
+
 ## Developing from WSL
 
 `npm run dev:electron` run inside WSL boots Linux Electron under WSLg, which can never find or capture the Deadlock window. Use `npm run win:dev` instead: it syncs the repo to a native Windows path and launches real Windows `electron.exe` from there. (Running `dev:electron` from an actual Windows terminal, in that synced copy, also works.) `npm run win:e2e` runs the same way end to end and writes a pass/fail report to `logs/win-e2e.json`. `npm run win:demo -- choice1` (or `choice2`) runs test mode invisibly and saves what the overlay drew to `logs/win-demo.png`; nothing appears on screen while it runs, and it refuses to run if a real window titled "Deadlock" is open.

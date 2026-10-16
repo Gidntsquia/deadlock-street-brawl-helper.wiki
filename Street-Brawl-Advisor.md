@@ -78,8 +78,22 @@ Enemy-filtered rows below 50 matches are ignored, so the counter term only moves
 
 ## Ability order editor
 
-The ability order editor stays collapsed. Its default row shows the recorded order with the best blended score
-(shrunk win rate times log of matches) with its matches and win rate; `Reset to default order` returns to it.
+The ability order editor stays collapsed under `Ability order for <hero>`. Open it and it looks like the game's
+ability upgrade panel (the same picture the overlay shows after a draft): your four abilities in bar order with their
+keys, and above each one the 1, 2 and 5 point upgrades, bottom to top.
+
+- Pick a round with the `Round 1` to `Round 5` buttons. The title shows `Round N: X points, Y left` (Street Brawl hands
+  out 6/6/5/5/10 points; unspent points carry over).
+- Click an upgrade you have not bought to buy it in that round; it shows `R<n>`. Click a bought one to sell it (the
+  upgrades above it on that ability go too).
+- Upgrades are bought bottom up: the 2 point one needs the 1 point one in the same or an earlier round. Spending more
+  than a round has is refused, with a line saying why.
+- Upgrades from earlier rounds are greyed with a check, as on the overlay; this round's are lilac.
+- Once every upgrade has a round, the order replaces the standard one in the panel after each draft and the panel says
+  `Your order`. `Reset to default order` drops your order; `Start from empty` clears every upgrade.
+
+The default (shown until you change it) is the recorded order with the best blended score (shrunk win rate times log
+of matches), with its matches and win rate. Orders saved by older versions load unchanged.
 
 ## Re-roll
 
