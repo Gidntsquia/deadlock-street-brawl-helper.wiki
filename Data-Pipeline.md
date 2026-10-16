@@ -20,8 +20,9 @@ heroes.
 
 ## The analytics window
 
-30 days, recorded in `manifest.json`. A brawl refresh takes a fresh window rather than inheriting the one
-frozen by the last full run, which otherwise widened on every run while every label still said 30 days.
+Street Brawl uses the matches since the City Never Sleeps update (2026-09-29), recorded in `manifest.json` (`since`, `window_days`).
+`npm run fetch-data -- --since YYYY-MM-DD` sets the start date; a refresh takes a fresh window. The fetch stops before writing if
+heroes 78, 84, 85 or 88 are filtered out.
 
 Street Brawl pins **both** ends of the window. The tier list divides item matches from the per-hero files by
 hero counts from a live hero-stats call, so those two have to cover exactly the same matches. With the upper

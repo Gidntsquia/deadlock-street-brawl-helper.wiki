@@ -1,7 +1,7 @@
 # Tier List
 
-The app's second tab grades every hero and every draftable item S, A, B or C from the last 30 days of Street
-Brawl. The code is `src/brawl/tierlist.ts`, reading `public/data/analytics/brawl/tier-list.json`.
+The app's second tab grades every hero and every draftable item S, A, B or C from the Street Brawl matches since the
+City Never Sleeps update (2026-09-29). The code is `src/brawl/tierlist.ts`, reading `public/data/analytics/brawl/tier-list.json`.
 
 ## How a grade is worked out
 

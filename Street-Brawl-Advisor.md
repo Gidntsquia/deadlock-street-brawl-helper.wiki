@@ -76,22 +76,7 @@ Enemy-filtered rows below 50 matches are ignored, so the counter term only moves
   adding pair synergy between the picks themselves; two copies of the same item in one round are penalised.
   The app passes the single visible set.
 
-## Ability order term
-
-Item win rates depend on which abilities the player maxes first. `npm run fetch-data -- --brawl-orders` stores,
-for each hero, item stats for the five most played full ability orders (`item_stats_by_order` in the hero's
-brawl json). The engine takes the stored order that shares the longest prefix with the active order (your custom
-order, else the default one), blends that win rate with the all-orders rate (shrunk with k = 50; below 200
-matches the term is zero), and shows the shift as an `Order` row in the score tooltip. The rows still add up to
-the score.
-
-The term is **off by default** (`BRAWL_ORDER_TERM=on` turns it on). On Infernus with Flame Dash maxed first,
-Rapid Recharge's Order row is +0.01 (with Napalm first, +0.11), and none of nine fixture drafts change their
-best card under any stored order, so the data does not show the effect strongly enough yet.
-
-When you save an order that none of the stored ones covers, the app fetches item stats for that exact order from
-deadlock-api once and caches them in the app's user data folder. Offline the row reads `Order: no data` and the
-term is zero.
+## Ability order editor
 
 The ability order editor stays collapsed. Its default row shows the recorded order with the best blended score
 (shrunk win rate times log of matches) with its matches and win rate; `Reset to default order` returns to it.

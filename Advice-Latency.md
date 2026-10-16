@@ -37,3 +37,18 @@ s8 d026   Spiritual Overflow, Witchmail, Crippling Headshot     2250   682   168
 s9 d027   Heroic Aura, Spirit Rend, Superior Cooldown           2750  1516    52    60   116    99     7 ok
 s9 d028   Escalating Exposure, Juggernaut, Frenzy               1750   872   109   131   174   128     0 ok
 ```
+
+## Release 0.5.0 (2026-10-15): both recordings and slow PCs
+
+Rows s10 to s13 come from the 2026-10-15 recording (four Infernus drafts, 1280x720); s0 to s9 from 2026-10-09.
+`npm run win:latency` plays the recording each stretch names. Median of 3 runs on a quiet host (load under 4):
+
+| Run | Drafts passing | Max from last card | Median | Wrong |
+| --- | --- | --- | --- | --- |
+| normal | 38/38 | 851 ms (covered set s8 d024) | 169 ms | 0 |
+| `--slow 2` | 50/50 | 909 ms | 171 ms | 0 |
+| `--slow 4` | 50/50 | 847 ms | 178 ms | 0 |
+
+`--slow N` pins the app to N times fewer cores at below-normal priority. The bar at `--slow 4`: 0 wrong, every set advised
+(a `?` on a covered slot counts), every row under 1000 ms from the last card; the harness exits 1 when a row misses it
+(`--bar-ms` tightens it). A slow PC sees plates within about a second, and grey `?` plates that fill in are normal.
