@@ -11,15 +11,15 @@ Rare cards are one tier higher than the set's normal tier; enhanced cards are th
 numbers.
 
 Souls per round are 5600 / 7400 / 9400 / 11600 / 14000 with a 50 second buy phase, and the tier of each set
-is fixed by round (`item_draft_rounds_per_game_round`, normal tier → rare tier):
+is fixed by round (`item_draft_rounds_per_game_round`, normal tier to rare tier):
 
 | round | set 1 | set 2 | set 3 |
 |---|---|---|---|
-| 1 | 1 → 2 | 2 → 3 | 3 → 4 |
-| 2 | 2 → 3 | 3 → 4 | 3 → 4 |
-| 3 | 2 → 3 | 3 → 4 | 4 → 5 |
-| 4 | 3 → 4 | 3 → 4 | 4 → 5 |
-| 5 | 4 → 5 | 4 → 5 | 4 → 5 |
+| 1 | 1 to 2 | 2 to 3 | 3 to 4 |
+| 2 | 2 to 3 | 3 to 4 | 3 to 4 |
+| 3 | 2 to 3 | 3 to 4 | 4 to 5 |
+| 4 | 3 to 4 | 3 to 4 | 4 to 5 |
+| 5 | 4 to 5 | 4 to 5 | 4 to 5 |
 
 Of the 251 items in the catalog, 173 are draftable: not disabled, tier 1 or higher, and not a component
 placeholder. 17 of those are tier-5 legendaries that only show up in this mode; they carry a placeholder
@@ -32,19 +32,19 @@ choice and a re-roll suggestion. Everything in the draft is free and the order i
 normal-mode cost-efficiency and buy-time terms are gone. The weights are `BRAWL_WEIGHTS` in `engine.ts`:
 
 ```
-score(card) = 1.0  · sqrt(pop)     pop     = matches / matches of the most-picked item OF THE SAME TIER
-            + 1.0  · winLift       (shrunkWR − heroMeanWR) × 10 × pop, K = max(200, 5 % of the tier's top item)
-            + 0.3  · kit           soul-equivalent stat value under the hero's kit multipliers, relative to
-                                   the tier median, clipped at 2× (unpriced items = tier median, i.e. neutral)
-            + 1.0  · (tier − 1)    a rare (tier-bumped) card is a whole tier above the rest of its set
-            + 0.5  · counter       mean over known enemies of (lift vs that enemy − lift vs the field) × 10 × pop
-            + 0.5  · synergy       mean pair win-lift (×10) with items already held (pairs with ≥ 20 matches)
-            + 0.1  · [active]      − 0.5 if 4 actives are already held (Brawl keeps the 4-active cap)
-            + 0.15 · [upgrades an item you hold]
-            + 0.6  · [enhanced]    and kit × 1.25 (the enhanced multiplier is UNVERIFIED; the API has no numbers)
-            + 0.15 · carry         [enhanced] only: tiers gained × sqrt(pop) of the best item it builds into
+score(card) = 1.0  * sqrt(pop)     pop     = matches / matches of the most-picked item OF THE SAME TIER
+            + 1.0  * winLift       (shrunkWR - heroMeanWR) x 10 x pop, K = max(200, 5 % of the tier's top item)
+            + 0.3  * kit           soul-equivalent stat value under the hero's kit multipliers, relative to
+                                   the tier median, clipped at 2x (unpriced items = tier median, i.e. neutral)
+            + 1.0  * (tier - 1)    a rare (tier-bumped) card is a whole tier above the rest of its set
+            + 0.5  * counter       mean over known enemies of (lift vs that enemy - lift vs the field) x 10 x pop
+            + 0.5  * synergy       mean pair win-lift (x10) with items already held (pairs with >= 20 matches)
+            + 0.1  * [active]      - 0.5 if 4 actives are already held (Brawl keeps the 4-active cap)
+            + 0.15 * [upgrades an item you hold]
+            + 0.6  * [enhanced]    and kit x 1.25 (the enhanced multiplier is UNVERIFIED; the API has no numbers)
+            + 0.15 * carry         [enhanced] only: tiers gained x sqrt(pop) of the best item it builds into
                                    (an 800-soul tier-1 card uses 0.9 and 0.6 instead of 0.6 and 0.15)
-            − 1.0  · [you already hold this item]
+            - 1.0  * [you already hold this item]
 ```
 
 Enemy-filtered rows below 50 matches are ignored, so the counter term only moves on populated pairings.
