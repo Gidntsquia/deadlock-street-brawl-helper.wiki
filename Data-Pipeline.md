@@ -20,9 +20,19 @@ heroes.
 
 ## The analytics window
 
-Street Brawl uses the matches since the City Never Sleeps update (2026-09-29), recorded in `manifest.json` (`since`, `window_days`).
+Street Brawl uses the matches since the 2026-11-26 patch (`npm run fetch-data -- --since 2026-11-26`), recorded in `manifest.json` (`since`, `window_days`, `matches_per_hero`).
 `npm run fetch-data -- --since YYYY-MM-DD` sets the start date; a refresh takes a fresh window. The fetch stops before writing if
-heroes 78, 84, 85 or 88 are filtered out.
+heroes 78, 84, 85, 86, 87 or 88 are filtered out, or if any hero has under 2,000 matches in the window.
+
+Each hero file also carries `enhanced_stats`: `only` and `plain` (item-stats with `enhanced_items=only` and
+`enhanced_items=exclude` for that hero) and `pooled_only` / `pooled_plain` (the same two calls with no hero filter).
+The advisor measures the enhanced bonus from them (see [Street Brawl Advisor](Street-Brawl-Advisor)). If the `only`
+call fails or returns no rows the field is `null` and every item uses the default bonus.
+
+The API allows a fixed amount of work per hour. A run that hits the limit stops with the 429 it got rather than
+writing a hero file with enemy rows missing. Continue it in the same window with
+`npm run fetch-data -- --since 2026-11-26 --max-ts <max_unix_timestamp of the stopped run> --resume --wait-limits`:
+`--resume` keeps hero files written after that moment and `--wait-limits` waits out the hourly limit.
 
 Street Brawl pins **both** ends of the window. The tier list divides item matches from the per-hero files by
 hero counts from a live hero-stats call, so those two have to cover exactly the same matches. With the upper

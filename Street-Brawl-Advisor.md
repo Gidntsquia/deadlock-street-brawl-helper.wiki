@@ -34,26 +34,50 @@ normal-mode cost-efficiency and buy-time terms are gone. The weights are `BRAWL_
 ```
 score(card) = 1.0  * sqrt(pop)     pop     = matches / matches of the most-picked item OF THE SAME TIER
             + 1.0  * winLift       (shrunkWR - heroMeanWR) x 10 x pop, K = max(200, 5 % of the tier's top item)
-            + 0.15 * kit           soul-equivalent stat value under the hero's kit multipliers, relative to
+            + 0.30 * kit           soul-equivalent stat value under the hero's kit multipliers, relative to
                                    the tier median, clipped at 2x (unpriced items = tier median, i.e. neutral)
             + 1.0  * (tier - 1)    a rare (tier-bumped) card is a whole tier above the rest of its set
             + 0.5  * counter       mean over known enemies of (lift vs that enemy - lift vs the field) x 10 x pop
             + 0.5  * synergy       mean pair win-lift (x10) with items already held (pairs with >= 20 matches)
-            + 0    * [active]      (0.6.0: was 0.1) - 0.5 if 4 actives are already held (Brawl keeps the 4-active cap)
+            + 0    * [active]      (0 since 0.6.0) - 0.5 if 4 actives are already held (Brawl keeps the 4-active cap)
             + 0.15 * [upgrades an item you hold]
-            + 0.6  * [enhanced]    x pop (0.6.0), and kit x 1.25 (the enhanced multiplier is UNVERIFIED; the API has no numbers)
-            + 0.15 * carry         [enhanced] only, also x pop: tiers gained x sqrt(pop) of the best item it builds into
-                                   (an 800-soul tier-1 card uses 0.9 and 0.6 instead of 0.6 and 0.15)
+            + enhanced bonus       [enhanced] only: measured, floor or default, see "Enhanced bonus" below
             - 1.0  * [you already hold this item]
 ```
 
-Changes in 0.6.0 (weight rules P1 to P3 from the item audit):
+### Enhanced bonus (0.7.0)
 
-* P1: the enhanced part (flat bonus and carry) is multiplied by the item's `pop`. An enhanced card of an item players
-  rarely take gets a small lift; the tier's most picked item keeps all of it.
-* P2: `kit` is halved, 0.3 to 0.15. It stays as a tiebreaker for items the hero's kit clearly wants, not a term that
-  lifts an item above the ones players pick and win with.
-* P3: `active` is 0 (was 0.1). The 4-active cap penalty is unchanged.
+An enhanced card scores its plain score plus one bonus, shown on the plate as `Enhanced +n` and in the tooltip's
+Enhanced row with the reason in brackets: `measured`, `floor` or `default`.
+
+* **measured**: `fetch-data` stores, per hero and item, picks and wins of enhanced-only and of plain-only picks
+  (`enhanced_items=only` and `exclude`), and the same pooled over all heroes (`enhanced_stats` in each hero file).
+  The bonus is the win lift of the enhanced-only rate minus the win lift of the plain-only rate (both shrunk toward
+  the hero's mean win rate, times 10, the unit of the `winLift` term). It comes from the hero's own rows when the
+  enhanced row has 200 picks or more (`ENHANCED_MIN_PICKS`), else from the pooled rows at 200 or more. It is not
+  multiplied by the item's pick share and is never below 0.
+* **default**: with no row at 200 picks, the 0.5.1 formula: 0.6 flat plus 0.15 x carry (0.9 and 0.6 for an 800-soul
+  tier-1 card) plus the kit term x 0.25, all times the per-hero enhanced factor below. If the `only` call fails or
+  returns nothing, every item uses it.
+* **floor**: an enhanced item graded S, A or B for the hero scores at least 0.05 (`ENHANCED_FLOOR_MARGIN`) above
+  the hero's best plain item of the same tier, so it is taken over any plain card of its tier. Two floored cards
+  keep their plain order: the better plain item gets up to 0.1 more (`ENHANCED_FLOOR_ORDER`). The floor also
+  covers an item whose enhanced copy players take far more often than average (enhanced share of its picks at
+  least 1.5 times the share over all items, `ENHANCED_SOUGHT`; Disarming Hex and Rescue Beam are such items even
+  where their plain grade for the hero is C). Any other C-graded item gets the measured bonus only.
+
+Changes from 0.6.0: rule P1 is gone (no enhanced bonus is multiplied by pick share; that rule cut how often an
+enhanced card won), `kit` is 0.30 again (P2 undone), `active` stays 0 (P3 kept).
+`npx tsx scripts/enhanced-audit.ts` prints, over all heroes and tiers 1 to 4, the share of tests in which each
+tier's 25 top enhanced items beat that tier's top two plain items, for the 0.5.1 rules and for the current ones;
+it exits 1 under 85 %. On the 2026-11-26 data (run 2026-12-05): 0.5.1 rules on 0.5.1 data 79.9 % (3021 of 3780),
+0.5.1 rules on the new data 65.4 % (2590 of 3960), current rules 91.3 % (3617 of 3960; tier 1 63 %, tiers 2 to 4
+100 %: most tier-1 items are graded C for a hero, where only the measured bonus applies).
+
+Picks (debug builds): each recorded draft stores the card the player took (the item new in the owned list at the
+next accepted set, when it was one of the draft's cards; otherwise `pick not read`). The session report shows
+`Agreed N of M` per match and, for each disagreement, the three cards with scores, the advised card and the picked
+card. The recorder keeps the last 20 matches under a 300 MB cap.
 
 Enemy-filtered rows below 50 matches are ignored, so the counter term only moves on populated pairings.
 
@@ -64,12 +88,12 @@ Enemy-filtered rows below 50 matches are ignored, so the counter term only moves
   worth the whole within-tier spread: a median tier-3 card beats the best tier-2 card, and only a tier-3 card
   that is useless for the hero loses to a top tier-2 pick (everything in the draft is free, so a 3200-soul
   item is nearly always the better take than a 1600-soul one).
-* **Per-hero enhanced factor.** The enhanced part (flat bonus, carry and the kit x 1.25 term) is multiplied by a factor
+* **Per-hero enhanced factor.** The default enhanced bonus (flat bonus, carry and the kit x 1.25 term) is multiplied by a factor
   between 0 and 1 for that hero and item (`enhancedFactor` in `kit.ts`). An item whose enhancement boosts weapon damage
   (Ricochet, from the user's judgement; the API has no numbers, so UNVERIFIED) keeps only the hero's weapon-damage use:
   Infernus deals little weapon damage, his bullets carry on-hit effects, so he keeps 0.2 and enhanced Ricochet adds
-  about 0.13 instead of 0.6. Items with no priced stat lines get a floor of 0.5. The tooltip row reads
-  `Enhanced +0.12 (weapon stats, little use for Infernus)`.
+  about 0.13 instead of 0.6 when the default applies. Items with no priced stat lines get a factor of 0.5. The tooltip row then reads
+  `Enhanced +0.12 (weapon stats, little use for Infernus)`; a measured or floored bonus does not use the factor.
 * **Legendary weight.** When a re-roll refills a rare (legendary) slot, items graded S for the hero within their tier are
   `legendaryS` (4) times as likely as the rest. Legendary items come late and some are game-breaking, so rerolling a
   weak legendary for a chance at a top one is worth more than the average legendary says.
@@ -78,9 +102,8 @@ Enemy-filtered rows below 50 matches are ignored, so the counter term only moves
   enhanced card also earns `carry`: how many tiers its best upgrade sits above it times the square root of that
   upgrade's within-tier popularity. It counts for little in general (0.15) and a lot in the 800-soul set (0.6), the
   only set of its kind: round 1 is fought mostly on that item and a tier-1 item has the longest upgrade path ahead.
-  There enhanced Extra Spirit (into Boundless Spirit) gains about 1.7 from carry and the flat bonus is 0.9 (both times its
-  `pop`, which is 1 for the set's most picked item), so a good enhanced 800 card beats a strong rare tier-2 card; enhanced
-  Mystic Burst (into Tankbuster) gains much less, since few players take it.
+  There enhanced Extra Spirit (into Boundless Spirit) gains about 1.7 from carry and the flat bonus is 0.9, so a good enhanced 800 card beats a strong rare tier-2 card; enhanced
+  Mystic Burst (into Tankbuster) gains less. Carry is part of the default bonus only.
 * With several sets given at once (CLI, offline) the pick is the best of the one-per-set combinations,
   adding pair synergy between the picks themselves; two copies of the same item in one round are penalised.
   The app passes the single visible set.
@@ -120,8 +143,7 @@ The rare and enhanced chances are the rates seen on screen, 4 rare and 3 enhance
 tables, which read as 39 % and 26 % per card and made a fresh set look better than the best card of its
 tier. Set either constant to `null` to fall back to the config.
 
-Example (before 0.6.0; with the enhanced bonus scaled by `pop` the weak enhanced Mystic Burst no longer earns a lift big
-enough to make this call): Infernus, round 1, set 1 offers Healbane (rare), enhanced Mystic Burst and Mystic Regeneration. A
+Example (0.5.1 data; the numbers move with every data refresh): Infernus, round 1, set 1 offers Healbane (rare), enhanced Mystic Burst and Mystic Regeneration. A
 re-roll keeps a rare tier-2 slot and an enhanced tier-1 slot, and the chance of an enhanced Extra Spirit, Extended
 Magazine or Rapid Rounds in that slot makes the fresh set worth 2.61 against Healbane's 2.17, more than the 0.31
 that holding the re-roll is worth: re-roll.
@@ -131,6 +153,12 @@ the gain is positive (`REROLL_GAIN_THRESHOLD = 0`). The value of saving the roun
 set is shown alongside and vetoes the call when it is at least the gain; it is backward induction over the later sets' best-of-3
 distributions. The state-dependent terms (synergy, counter, upgrade) are stripped from the current best
 first, so it is on the same scale as the pool.
+
+**No re-roll call without a re-roll (0.7.0).** `adviseDraft` takes the re-rolls left (`DraftState.rerollsLeft`). The
+app passes the count read from the game's own caption under the Use Re-Roll button for the set on screen. A re-roll is
+called only when that caption was read as 1 or more and no re-roll was used this round. With the re-roll used, a
+caption that reads 0, a caption not read yet, or the name reader down, the best card is marked instead. The CLI takes
+`--rerolls 0|1|unread` (default 1).
 
 ## CLI
 
