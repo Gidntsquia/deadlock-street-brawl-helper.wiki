@@ -9,38 +9,48 @@ program outside the game and no network request.
 | File | What it is |
 | --- | --- |
 | `panorama/layout/dashboard.vxml_c` | The menu layout plus one line top left: `SB helper <version> loaded` |
-| `panorama/layout/citadel_item_draft_panel.vxml_c` | The draft layout plus the mod's panels (plates, veils, rings, the re-roll plate, one text line, the hover box) and the draft script |
-| `panorama/scripts/sb_helper_draft.vjs_c` | The draft script (6.4 MB): the app's `adviseDraft`, `breakdownRows` and ability order, bundled by esbuild with slimmed data for all 44 heroes |
+| `panorama/layout/citadel_item_draft_panel.vxml_c` | The draft layout plus the mod's panels (plates, veils, glows, the re-roll plate, one text line, the hover box) and the draft script |
+| `panorama/scripts/sb_helper_draft.vjs_c` | The draft script (6.4 MB): the app's `adviseDraft`, `breakdownRows` and ability order, bundled by esbuild with slimmed data for all 44 heroes, the item pictures and the build model |
 | `panorama/layout/tooltips/citadel_tooltip_mod_details.vxml_c`, `popups/popup_sell_max_items.vxml_c`, `hud_quickbuy_entry.vxml_c` | The game's layouts plus the names script |
 | `panorama/scripts/sb_helper_names.vjs_c` | Stores each item name the tooltip, sell popup or quickbuy row shows, for owned items the grid icon cannot name |
-| `panorama/layout/popups/popup_activated_ability_selection.vxml_c`, `panorama/scripts/sb_helper_imbue.vjs_c` | The imbue picker's layout plus a script that fills the suggested ability's option teal |
+| `panorama/layout/popups/popup_activated_ability_selection.vxml_c`, `panorama/scripts/sb_helper_imbue.vjs_c` | The imbue picker's layout plus a script that fills the suggested ability's option in the game's ability point colour |
 | `panorama/styles/sb_helper.vcss_c` | The stylesheet |
 
 The vpk is 6.4 MB (1.9 MB zipped). Nothing is added to a card and no listener sits on a card.
 
 ## One draft, step by step
 
-1. The script polls the draft panel. When all three cards have landed it reads the hero, the four enemy heroes, the three card names with
+1. While the draft panel is hidden the script reads one thing, whether the panel is shown, 4 times a second, and nothing else. When
+   the panel shows it polls it, and when the first card has landed it reads the hero, the four enemy heroes, the three card names with
    their enhanced marks, the round, the choice, the re-roll count and the owned item grid. See [Mod What A Script Can Read](Mod-What-A-Script-Can-Read).
 2. `callFor` in `src/draft/core.ts` matches each card name to an item and calls the engine (`adviseDraft`, the same code as the app; see
-   [Street Brawl Advisor](Street-Brawl-Advisor) for the scoring). The engine runs in 14 to 70 ms in the game.
-3. The plates are drawn above the cards together with the third card: a tier letter and `Score: <n>`. The card to take gets a teal plate
-   and a teal circle. The others are grey, dimmed and veiled.
-4. If a re-roll is the better call and the game's label says one is left, a teal `RE-ROLL` plate goes above the re-roll button and all
-   three cards go grey.
-5. Hovering a plate shows the rows that add up to its score.
-6. A line with `SBH draft` goes to the game's `console.log` with the full input and the call.
+   [Street Brawl Advisor](Street-Brawl-Advisor) for the scoring). The engine runs in 14 to 70 ms in the game. In the mod the
+   popularity term weighs 0.5 (the app: 1.0), so a popular item no longer beats a better one on pick rate alone.
+3. Build fit: a small model per hero, trained on the ordered picks of winning players since 2026-11-26, rates how likely each card is to
+   be the next pick given what you picked this match, in order. The three ratings are made shares of 1 and times 0.5, and added to the
+   scores as a `Build fit +n` row.
+4. Each card's plate fades in over 0.3 s as that card finishes its reveal (at about 0.6, 1.0 and 1.4 s, later for a rare or legendary
+   card): a tier letter and `Score: <n>` in the game's oracle and block fonts. The card to take glows in its category's colour (orange
+   weapon, green vitality, purple spirit) and its plate tilts like the game's rare tag. The other two are dimmed.
+5. If a re-roll is the better call and the game's label says one is left, a gold `RE-ROLL` plate and glow go on the re-roll button with
+   the third card, and all three cards dim.
+6. Hovering a plate shows the rows that add up to its score.
+7. A line with `SBH draft` goes to the game's `console.log` with the full input and the call.
 
 ## What else it draws
 
 - An enhanced card's plate ends with `Enhanced +n`.
 - An imbue item's plate ends with `Imbue: <n> <ability>`: the ability the item won most on for this hero, among abilities with 200 or
   more matches (`data/imbue.json`, made by `npm run fetch-imbue`). With none at 200 it is the most played one. In the ability picker
-  that option is filled teal.
-- On the ability bar, each point the standard order buys this round is filled teal. The mark goes once the point is bought.
-- A card with a bonus item picture uses up an item you own and gives another item of that item's tier. The plate score then counts the
-  bonus item and subtracts the used-up item, with a `Bonus +n` or `Bonus -n` cell and `Bonus` and `Replaces` rows in the hover box. The
-  bonus picture has no name a script can read, so it counts as the average of the items it can be.
+  that option is filled in the game's ability point colour.
+- On the ability bar, the points to buy now are filled in the game's ability point colour. Only points the game shows as buyable are
+  marked: as many as the hero's order owes by this round, less the points you already bought in any order, taken in the hero's order
+  with bought points skipped. When the build model was trained with ability points, the buyable point it rates highest goes first. The
+  mark goes once the point is bought, and each point bought is logged as `SBH ability`.
+- A card with a bonus item picture uses up an item you own and gives another item of that item's tier. The script reads the picture's
+  file (`GetImage`, `src`, `defaultsrc` or the background image) and matches it to the item that uses that picture in the game's
+  `abilities.vdata`. The hover box then shows `Bonus <item> +n` and `Uses up <item> -n`, and the plate score counts both. When no file
+  reads, the bonus counts as the average of the items it can be, and the log carries everything the script could read of the picture.
 - `Hero not read` under the cards, and no plates, when the top bar gives no hero.
 - A card whose name matches no item gets a grey `?` plate, and no re-roll is called on that set.
 
@@ -72,11 +82,22 @@ stylesheet and the scripts come back equal to the sources. Nothing of Valve's is
 
 ## The log, the report and the pictures
 
-The script prints `SBH <kind>` lines to `console.log`: `start`, `draft`, `pick`, `slot`, `pips`, `imbue`, `resume`, `reroll`, `hover`,
-`name`, `error`. These stay in until the full release.
+The script prints `SBH <kind>` lines to `console.log`: `start`, `draft`, `pick`, `slot`, `pips`, `ability`, `bonusprobe`, `imbue`,
+`resume`, `reroll`, `hover`, `perf`, `name`, `error`. These stay in until the full release.
 
 - `npm run log:watch` follows `console.log` while the game runs and keeps the mod's lines across game restarts.
 - `npm run report` runs the engine on the whole data for every logged draft and writes `REPORT.md` and up to 10 phone-sized screens in
-  `report/`, starting with `Drafts: N of M same as app`.
+  `report/`, starting with `Drafts: N of M same as app` and `Advised points buyable: n of m`. A log from before 0.5.0 is compared at
+  popularity weight 1.0, as that build ran. The report also gives each bonus picture's item (or `not read`), the script's ticks and ms per
+  second outside drafts, the build model's top-1 and top-3 agreement on the last 3 days it was not trained on, Infernus's tier-4 items
+  ranked at weight 1.0 and 0.5, and a gap list: per hero and tier, items whose advised rank and winners' pick rank are 5 or more places
+  apart.
 - `npm run pictures` cuts two pictures per draft from an OBS recording of the match: the frame with the mod's plates, and the same frame
-  with the app's plates drawn over it.
+  with the app's plates drawn over it, and the frame twice side by side with the 0.4.0 look and the 0.5.0 look drawn over it.
+
+## The build model
+
+`npm run train:fetch` downloads every Street Brawl match since 2026-11-26 with its players' items in order from deadlock-api.com (8
+requests at once at most). `npm run train` trains one GRU per hero (16-wide embedding, 32-wide state) on the newest 20,000 winning
+player-matches before the last 3 days, scores it on those 3 days, and writes `data/model.json` with int8 weights. The mod runs the model
+forward in plain script, in under 5 ms per draft.
