@@ -40,3 +40,8 @@ draft score: the popularity term weighs 0.5 in the mod instead of the app's 1.0.
 that wins more can now pass them. `npm run report` prints Infernus's tier-4 items ranked at both weights side by side, and a list of
 items whose advised rank is 5 or more places from the rank winners pick them at. A `Build fit` row adds up to 0.5 more, split across
 the three cards by how well each one follows the picks made so far this match.
+
+From mod 0.5.1, three quarters of an item's popularity points also have to be backed: by a win rate a point or more above the hero's
+average, or by a full fit with the hero's kit. What is not backed comes off as a `Popularity not backed by wins or kit` row. Ricochet
+on Infernus is the case it was built for: nearly everyone picks it, it wins at the hero's average and fits the kit poorly, so it goes
+from 7th to 11th of the tier-4 items.

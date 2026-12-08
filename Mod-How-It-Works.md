@@ -25,7 +25,8 @@ The vpk is 6.4 MB (1.9 MB zipped). Nothing is added to a card and no listener si
    their enhanced marks, the round, the choice, the re-roll count and the owned item grid. See [Mod What A Script Can Read](Mod-What-A-Script-Can-Read).
 2. `callFor` in `src/draft/core.ts` matches each card name to an item and calls the engine (`adviseDraft`, the same code as the app; see
    [Street Brawl Advisor](Street-Brawl-Advisor) for the scoring). The engine runs in 14 to 70 ms in the game. In the mod the
-   popularity term weighs 0.5 (the app: 1.0), so a popular item no longer beats a better one on pick rate alone.
+   popularity term weighs 0.5 (the app: 1.0), so a popular item no longer beats a better one on pick rate alone. From 0.5.1 the
+   popularity that neither wins nor the hero's kit back is taken off as its own row (see [Tier List](Tier-List)).
 3. Build fit: a small model per hero, trained on the ordered picks of winning players since 2026-11-26, rates how likely each card is to
    be the next pick given what you picked this match, in order. The three ratings are made shares of 1 and times 0.5, and added to the
    scores as a `Build fit +n` row.
