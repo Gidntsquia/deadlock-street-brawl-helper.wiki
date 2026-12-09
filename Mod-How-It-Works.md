@@ -25,7 +25,7 @@ The vpk is 6.4 MB (1.9 MB zipped). Nothing is added to a card and no listener si
    their enhanced marks, the round, the choice, the re-roll count and the owned item grid. See [Mod What A Script Can Read](Mod-What-A-Script-Can-Read).
 2. `callFor` in `src/draft/core.ts` matches each card name to an item and calls the engine (`adviseDraft`, the same code as the app; see
    [Street Brawl Advisor](Street-Brawl-Advisor) for the scoring). The engine runs in 14 to 70 ms in the game. In the mod the
-   popularity term weighs 0.5 (the app: 1.0), so a popular item no longer beats a better one on pick rate alone. From 0.5.1 the
+   popularity term weighs 0.2 (0.5 in 0.5.0 and 0.5.1; the app: 1.0), so a popular item no longer beats a better one on pick rate alone. From 0.5.1 the
    popularity that neither wins nor the hero's kit back is taken off as its own row (see [Tier List](Tier-List)).
 3. Build fit: a small model per hero, trained on the ordered picks of winning players since 2026-11-26, rates how likely each card is to
    be the next pick given what you picked this match, in order. The three ratings are made shares of 1 and times 0.5, and added to the
@@ -36,7 +36,7 @@ The vpk is 6.4 MB (1.9 MB zipped). Nothing is added to a card and no listener si
 5. If a re-roll is the better call and the game's label says one is left, a gold `RE-ROLL` plate and glow go on the re-roll button with
    the third card, and all three cards dim.
 6. Hovering a plate shows the rows that add up to its score. Under the win-rate row it says `<n> matches on <hero>`: how many matches
-   that rate rests on.
+   that rate rests on. From 0.5.8 that row reads `Wins above <hero> average` or `Wins below <hero> average`.
 7. A line with `SBH draft` goes to the game's `console.log` with the full input and the call.
 
 ## Wins below the hero's average (0.5.7)
@@ -61,6 +61,88 @@ to Witchmail's 3.08.
 When no re-roll is called and the second card is within 0.10 of the first, both get the ring and the filled plate and only the third
 dims. Each of the two hover boxes ends with `Close call with <other card>`. The report counts a pick of either card as following the
 call.
+
+## The re-roll on the game's own draw (0.5.8)
+
+Up to 0.5.7 the re-roll ran on guessed odds: a fixed weight for a legendary card and a guessed share of rare slots (4 in 27 and 3 in
+27). From 0.5.8 it runs on the game's own draw. `npm run extract` reads it from the game's `generic_data.vdata_c` and `heroes.vdata_c`
+into `data/draw-rules.json` (numbers and ids only), and nothing is guessed:
+
+- per round and set, the tier of a normal card and of a rare card, and the chance that a card is rare or enhanced;
+- each item's draw weight, and the weight an enemy hero puts on the items that counter it;
+- for tiers 1 to 4, the shares of the Good bucket (items the hero picks often) and the Normal bucket.
+
+A re-roll deals three new cards. Each slot keeps its rarity and its enhanced state, the three cards it replaces, your items and items of
+weight 0 are never dealt, and the three cards differ. The mod goes through every way the re-roll can come out and scores each card as it
+scores the set, then works out:
+
+- the chance that the re-roll's best card beats this set's best;
+- the gain: the re-roll's expected best card minus this set's best;
+- the hold value: what keeping the re-roll is worth on the round's later sets (0 on the last set).
+
+It calls a re-roll when the chance is over half and the gain is above the hold value. Every hover box shows
+`Better card on a re-roll: n%`, and the `SBH draft` line carries the chance, the gain and the hold value.
+
+Two things the game's files do not settle: they give tier 5 no Good threshold, so tier 5 is drawn by item weight with no Good and
+Normal split; and the logs do not show whether a re-roll keeps a slot's bucket, so a redrawn slot of tiers 1 to 4 draws its bucket
+again by the tier's shares.
+
+The case it was built for: draft 15 of the Solomon match, Prism Blast 3.82, Mercurial Magnum 2.87 and Vortex Web 2.64 with one re-roll
+left. 0.5.7 called a re-roll there. With 0.5.7's scores on the game's draw, half of re-rolls bring a better best card, the gain is 0.12
+against a hold value of 0.21, and the call is take Prism Blast.
+
+With 0.5.8's scores (next section) the same set reads re-roll: Prism Blast wins 46.87% of 975 Solomon matches, under Solomon's average
+item, so its win row is -1.47 and it scores 2.84 (Mercurial Magnum 1.98, Vortex Web 1.89); 73% of re-rolls bring a better best card,
+and the gain is 0.94 against a hold value of 0.44. That is the match data speaking, not a rule about this card: no rule names a hero
+or an item.
+
+## Wins above and below the hero's average (0.5.8)
+
+From 0.5.8 the win row counts on both sides of the hero's average item: 0.3 score points per point of win rate over or under that
+average, with no pick-share multiplier. The hover row reads `Wins above <hero> average +n` or `Wins below <hero> average -n`. The rate
+is shrunk as in 0.5.7, with 500 matches of prior. Tier stays 1.0 per tier and popularity 0.2.
+
+How it was picked. The match rows are split by Eastern day: Fit (11-25 to 12-02) builds every rate and fit, Choose (12-03 to 12-05)
+picks the settings, and Final (12-06 to 12-08) is read only by the table in the report. Four numbers measure a score on held-out
+matches, each with a bootstrap SE over matches:
+
+- M1: win rate of picks in the top third of their hero and tier minus the other picks, in points;
+- M3: share of matches won by the team whose picks rank higher on average;
+- M5: over sets dealt by the game's draw, the win rate of the card ranked first minus the set mean, in points;
+- M6: rank correlation of score and win rate inside hero and tier.
+
+Three approaches were built on their own branches, each with a grid of settings ranked on Choose:
+
+- A (`approach-a`): the win row above. Grid of weight 0.1, 0.2, 0.3 per point, K 200, 500, 2000 and popularity 0, 0.1, 0.2; it kept
+  0.3, 500 and 0.1.
+- B (`approach-b`): a ridge logistic regression of a player's win on his hero and, per item held, an item effect and a hero-item
+  effect; the card's win row is that effect. Penalties 1, 10, 100, 1000; it kept 1.
+- C (`approach-c`): the weights of the 0.5.7 rows fitted from match results, plus a row for holding two items together.
+
+On Choose:
+
+| score | M1 | M3 | M5 | M6 |
+| --- | --- | --- | --- | --- |
+| 0.5.7 | 2.42 | 61.88 | 1.07 | 0.582 |
+| approach A | 2.74 | 63.09 | 1.44 | 0.643 |
+| approach B | 2.42 | 62.44 | 1.06 | 0.558 |
+| approach C | 2.86 | 63.34 | 1.16 | 0.638 |
+| 0.5.8 | 2.72 | 62.95 | 1.45 | 0.644 |
+| win rate alone | 2.70 | 62.90 | 1.58 | 0.651 |
+
+The merge started from 0.5.7 and tried three pieces in order, keeping one only when at least three numbers rose by more than 2 SE
+and none fell by more than 2 SE:
+
+- A's win row (A ranked above B on all four numbers): kept. It moved M1 +0.30, M3 +1.08, M5 +0.38 and M6 +0.062, each 14 to 63 SE.
+- C's row weights, fitted again on the new win row: left out. M5 fell by 0.27.
+- C's pair row: left out. M1 fell by 0.006 (2.3 SE) and no number rose.
+
+0.5.8 is 0.5.7 with A's win row. It took A's weight and K, not A's popularity. On Final it moved the same: M1 +0.30, M3 +0.98, M5
++0.38, M6 +0.061. The old number, the win rate of top-third picks, went from 51.08% to 51.22%. Win rate alone is still a little ahead
+on M5 and M6.
+
+The saved logs agree less with 0.5.8 than with 0.5.7 (169 against 211 of 258 choices, 165 against 200 counting the first card of a
+close call only). Those matches were played with the earlier builds' advice, so this measures agreement with that advice, not wins.
 
 ## What else it draws
 
