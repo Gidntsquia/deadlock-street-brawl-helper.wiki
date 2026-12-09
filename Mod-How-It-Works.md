@@ -102,47 +102,45 @@ From 0.5.8 the win row counts on both sides of the hero's average item: 0.3 scor
 average, with no pick-share multiplier. The hover row reads `Wins above <hero> average +n` or `Wins below <hero> average -n`. The rate
 is shrunk as in 0.5.7, with 500 matches of prior. Tier stays 1.0 per tier and popularity 0.2.
 
-How it was picked. The match rows are split by Eastern day: Fit (11-25 to 12-02) builds every rate and fit, Choose (12-03 to 12-05)
-picks the settings, and Final (12-06 to 12-08) is read only by the table in the report. Four numbers measure a score on held-out
-matches, each with a bootstrap SE over matches:
+How it was picked. Three approaches were built on their own branches and scored on matches they were not built from:
 
-- M1: win rate of picks in the top third of their hero and tier minus the other picks, in points;
-- M3: share of matches won by the team whose picks rank higher on average;
-- M5: over sets dealt by the game's draw, the win rate of the card ranked first minus the set mean, in points;
-- M6: rank correlation of score and win rate inside hero and tier.
-
-Three approaches were built on their own branches, each with a grid of settings ranked on Choose:
-
-- A (`approach-a`): the win row above. Grid of weight 0.1, 0.2, 0.3 per point, K 200, 500, 2000 and popularity 0, 0.1, 0.2; it kept
-  0.3, 500 and 0.1.
+- A (`approach-a`): the win row above, with a grid of weight per point, K and popularity.
 - B (`approach-b`): a ridge logistic regression of a player's win on his hero and, per item held, an item effect and a hero-item
-  effect; the card's win row is that effect. Penalties 1, 10, 100, 1000; it kept 1.
+  effect; the card's win row is that effect.
 - C (`approach-c`): the weights of the 0.5.7 rows fitted from match results, plus a row for holding two items together.
 
-On Choose:
-
-| score | M1 | M3 | M5 | M6 |
-| --- | --- | --- | --- | --- |
-| 0.5.7 | 2.42 | 61.88 | 1.07 | 0.582 |
-| approach A | 2.74 | 63.09 | 1.44 | 0.643 |
-| approach B | 2.42 | 62.44 | 1.06 | 0.558 |
-| approach C | 2.86 | 63.34 | 1.16 | 0.638 |
-| 0.5.8 | 2.72 | 62.95 | 1.45 | 0.644 |
-| win rate alone | 2.70 | 62.90 | 1.58 | 0.651 |
-
-The merge started from 0.5.7 and tried three pieces in order, keeping one only when at least three numbers rose by more than 2 SE
-and none fell by more than 2 SE:
-
-- A's win row (A ranked above B on all four numbers): kept. It moved M1 +0.30, M3 +1.08, M5 +0.38 and M6 +0.062, each 14 to 63 SE.
-- C's row weights, fitted again on the new win row: left out. M5 fell by 0.27.
-- C's pair row: left out. M1 fell by 0.006 (2.3 SE) and no number rose.
-
-0.5.8 is 0.5.7 with A's win row. It took A's weight and K, not A's popularity. On Final it moved the same: M1 +0.30, M3 +0.98, M5
-+0.38, M6 +0.061. The old number, the win rate of top-third picks, went from 51.08% to 51.22%. Win rate alone is still a little ahead
-on M5 and M6.
+The merge started from 0.5.7 and kept A's win row; C's row weights and C's pair row were left out. 0.5.8 is 0.5.7 with A's win row.
+The numbers that picked it rested on the win rates of all players, beginners on a hero included, and a single match then showed two
+calls a good player would not make (drafts 1 and 8 of the 12-09 log). Those numbers are retired; builds are now measured against the
+drafts of high-elo players (next section).
 
 The saved logs agree less with 0.5.8 than with 0.5.7 (169 against 211 of 258 choices, 165 against 200 counting the first card of a
 close call only). Those matches were played with the earlier builds' advice, so this measures agreement with that advice, not wins.
+
+## How builds are measured: high-elo drafts
+
+A replay holds every set of three cards each player saw, when it opened and closed, and the re-rolls. `npm run drafts:fetch` reads
+the replays of 500 Street Brawl matches of 2026-11-29 to 12-06 ET with the most qualifying players, through the deadlock-api demo
+query, and writes `build/train/drafts.jsonl.gz`.
+
+- High elo: a badge of 70 or more, or a Street Brawl win rate of 55% or more over 100 games or more.
+- Qualifying: high elo, with 10 or more earlier matches on the hero of that match.
+- Kept card: the one card of the set found among the player's items in the match data. None or two found leaves it unknown.
+- Rerolled: a set followed by a new set at the same choice, with none of its cards among the player's items. A round with more than
+  two of those has all its sets unknown.
+- Time to pick: from the set's first tick on screen to its last, at 64 ticks a second (the replay carries no tick rate).
+
+`npm run yardstick` takes the sets of qualifying players with a known kept card. The older 70% of matches by id are Fit, the newer
+30% Test. On Test it measures each scorer:
+
+- Y1: the share of sets where the scorer puts the kept card first, scored with the player's hero, enemies and items owned at that
+  set;
+- Y2: the match win rate of the sets where the kept card is the scorer's first card, minus that of the other sets, in points.
+
+The scorers are random, the current build, and the high-elo pick share (how often a card was kept when offered on that hero on Fit,
+all heroes pooled under 30 offers). Each number has a match-cluster bootstrap SE. `npm run report` prints the table under
+`High-elo drafts`, with Y1 per hero, the re-roll calls against the re-rolls players made, the median time to pick per round, what was
+kept when Spirit Burn met Greater Expansion and when Mystic Expansion met Extra Spirit, and drafts 1 and 8 of the 12-09 log.
 
 ## What else it draws
 
