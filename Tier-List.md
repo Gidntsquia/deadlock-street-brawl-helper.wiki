@@ -45,3 +45,10 @@ From mod 0.5.1, three quarters of an item's popularity points also have to be ba
 average, or by a full fit with the hero's kit. What is not backed comes off as a `Popularity not backed by wins or kit` row. Ricochet
 on Infernus is the case it was built for: nearly everyone picks it, it wins at the hero's average and fits the kit poorly, so it goes
 from 7th to 11th of the tier-4 items.
+
+## Wins below the hero's average in the mod
+
+From mod 0.5.7 an item that wins less than the hero's average item loses 10 score points per point of win rate under it (the hover row
+`Wins below <hero> average`). The rate is pulled toward the hero's average, moved by how the item does over all heroes, with a weight
+of 500 matches, so a rate from a few hundred matches counts for little. Items at or above the average score as before. Two cards
+within 0.10 of each other are both marked as a close call. See [Mod How It Works](Mod-How-It-Works).

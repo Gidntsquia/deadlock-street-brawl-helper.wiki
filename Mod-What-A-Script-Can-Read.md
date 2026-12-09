@@ -11,7 +11,7 @@ What a Panorama script inside Deadlock's HUD can and cannot read, found with a p
 | Enemy heroes | `TopBar` > `TeamEnemy` > `PlayersContainer` children > `CitadelHeroBadge`, attribute `heroid` | Four ids, each matching its label |
 | Card name | `OptionsContainer` > `DraftOption1..3` > label `ItemName` | The English item name. 33 names over 23 drafts each matched one item, case ignored |
 | Card marks | Classes on `DraftOption1..3` | `ModTier<n>`, `isEnhanced`, `isRare`, `isArmor` / `isTech` / `isWeapon`, `selected`, and `hidden` / `anticipation` / `reveal` while a card lands |
-| Bonus item on a card | `hasBonus1`, `hasBonus2` on the card, pictures `BonusItem1`, `BonusItem2` | That a bonus is there, and its active mark. No name |
+| Bonus item on a card | `hasBonus1`, `hasBonus2` on the card, pictures `BonusItem1`, `BonusItem2` | That a bonus is there, and its active mark. No name from the picture; the item tooltip names it while the cursor is on the picture |
 | Round | Label `DraftTitle` | `ROUND 2` |
 | Choice | Label `CountLabel` | `CHOICE 3 OF 3` |
 | Re-roll count | Label `ReRollCount`; class `depleted` on `ReRollPanel` | `1 Re-Roll Remaining` |

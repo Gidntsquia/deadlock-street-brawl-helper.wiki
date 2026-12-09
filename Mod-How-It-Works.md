@@ -35,23 +35,53 @@ The vpk is 6.4 MB (1.9 MB zipped). Nothing is added to a card and no listener si
    weapon, green vitality, purple spirit) and its plate tilts like the game's rare tag. The other two are dimmed.
 5. If a re-roll is the better call and the game's label says one is left, a gold `RE-ROLL` plate and glow go on the re-roll button with
    the third card, and all three cards dim.
-6. Hovering a plate shows the rows that add up to its score.
+6. Hovering a plate shows the rows that add up to its score. Under the win-rate row it says `<n> matches on <hero>`: how many matches
+   that rate rests on.
 7. A line with `SBH draft` goes to the game's `console.log` with the full input and the call.
+
+## Wins below the hero's average (0.5.7)
+
+An item that wins less than the hero's average item loses points for it: 10 score points per point of win rate under that average,
+with no pick-share multiplier. The hover row reads `Wins below <hero> average -n`. An item at or above the average keeps the win-rate
+row it had before.
+
+The rate is not the raw one. It is `(wins + 500 x prior) / (matches + 500)`, where the prior is the hero's average item rate plus how
+far the item sits from the average item over all heroes. An item with 150 matches on a hero is mostly its prior; one with 6,000 is
+mostly its own rate. The tier term is unchanged, and there is no floor under a score.
+
+The re-roll rule is the same as before (re-roll when a fresh draw's expected best card beats this set's best by more than holding the
+re-roll is worth), but both sides now use these scores.
+
+The case it was built for: Solomon, round 5, Siphon Bullets, Witchmail and an enhanced Vampiric Burst. 0.5.6 called Vampiric Burst
+(3.35 to Witchmail's 3.31). Vampiric Burst wins 47.8% of 689 Solomon matches against a hero average of 54.0%, and 0.5.7 scores it 2.97
+to Witchmail's 3.08.
+
+## Close calls (0.5.7)
+
+When no re-roll is called and the second card is within 0.10 of the first, both get the ring and the filled plate and only the third
+dims. Each of the two hover boxes ends with `Close call with <other card>`. The report counts a pick of either card as following the
+call.
 
 ## What else it draws
 
 - An enhanced card's plate ends with `Enhanced +n`.
+- An enhanced card is also compared with the cards beside it by the hero's own match rows: matches with the enhanced copy against
+  matches with the other card as offered. Where the enhanced copy wins more, it scores above that card by the gap
+  (10 per win-rate point in ten), and the tooltip row reads `Enhanced beats <card> +n (a% to b% wins)`. Without it the tier term had a
+  plain card one tier up beat every enhanced card. From 0.5.7 both rates are shrunk: the enhanced copy's rate is pulled toward the
+  item's own rate on the hero with a weight of 200 matches, so a copy with few matches moves little, and the 200-match minimum is gone.
 - An imbue item's plate ends with `Imbue: <n> <ability>`: the ability the item won most on for this hero, among abilities with 200 or
   more matches (`data/imbue.json`, made by `npm run fetch-imbue`). With none at 200 it is the most played one. In the ability picker
   that option is filled in the game's ability point colour.
-- On the ability bar, the points to buy now are filled in the game's ability point colour. Only points the game shows as buyable are
-  marked: as many as the hero's order owes by this round, less the points you already bought in any order, taken in the hero's order
-  with bought points skipped. When the build model was trained with ability points, the buyable point it rates highest goes first. The
-  mark goes once the point is bought, and each point bought is logged as `SBH ability`.
-- A card with a bonus item picture uses up an item you own and gives another item of that item's tier. The script reads the picture's
-  file (`GetImage`, `src`, `defaultsrc` or the background image) and matches it to the item that uses that picture in the game's
-  `abilities.vdata`. The hover box then shows `Bonus <item> +n` and `Uses up <item> -n`, and the plate score counts both. When no file
-  reads, the bonus counts as the average of the items it can be, and the log carries everything the script could read of the picture.
+- On the ability bar, every point this round's ability points buy is filled in the game's ability point colour, not only the next
+  purchase: the budget is what the game has handed out by this round (6, 6, 5, 5 and 10 points), less what you already spent in any order. A tier is marked only
+  above one that is bought or marked. The order is the build model's when it was trained with ability points (asked again after each
+  planned point), else the hero's. A mark goes once its point is bought, the rest are planned again, and each point bought is logged
+  as `SBH ability`.
+- A card with a bonus item picture uses up an item you own and gives another item of that item's tier. A script cannot read the
+  picture, so the bonus first counts as the average of the items it can be. The mod then asks the game to open that picture's own tooltip, unseen and without your mouse: the
+  tooltip names the item, the script reads that name, and the hover box then shows `Bonus <item> +n` and `Uses up <item> -n` with the
+  plate score counting both. The log lines are `SBH bonusask` and `SBH bonustip`.
 - `Hero not read` under the cards, and no plates, when the top bar gives no hero.
 - A card whose name matches no item gets a grey `?` plate, and no re-roll is called on that set.
 
@@ -84,7 +114,10 @@ stylesheet and the scripts come back equal to the sources. Nothing of Valve's is
 ## The log, the report and the pictures
 
 The script prints `SBH <kind>` lines to `console.log`: `start`, `draft`, `pick`, `slot`, `pips`, `ability`, `bonusprobe`, `imbue`,
-`resume`, `reroll`, `hover`, `perf`, `name`, `error`. These stay in until the full release.
+`resume`, `reroll`, `hover`, `perf`, `name`, `panels`, `error`. These stay in until the full release. From 0.5.7 a `draft` line
+carries every hover row of every card (`rows`), the other card of a close call (`tie`), and the re-roll's `gain` and `hold` value; a
+`pips` line carries the points handed out (`owed`), the points `spent`, the `budget` and each mark's cost (`costs`). If the game's
+draft layout no longer gives the mod its panels, nothing is drawn and one `SBH panels` line names what is missing.
 
 - `npm run log:watch` follows `console.log` while the game runs and keeps the mod's lines across game restarts.
 - `npm run report` runs the engine on the whole data for every logged draft and writes `REPORT.md` and up to 10 phone-sized screens in
