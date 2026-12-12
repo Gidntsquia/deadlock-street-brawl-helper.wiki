@@ -225,6 +225,45 @@ After `Model score: n, from the rows below` the rows now read:
 The rows still sum to the model score to the cent. The `SBH draft` log line keeps `grades` (the all-hero letters) and gains
 `heroGrades` and `heroTier` (the tier row's number for each card).
 
+## Three rows, the re-roll box and the ability order (0.5.13)
+
+0.5.13 picks the same cards as 0.5.10 to 0.5.12. Letters and signs are those of 0.5.12. Three things change.
+
+**The card's hover box has exactly three rows**, and they sum to the model score to the cent:
+
+| Row | What it adds up |
+| --- | --- |
+| `Base item value` | the 0.5.12 tier row (the item on your hero), `Round and cost` and `Other` |
+| `Context` | `Build fit`, `With your items` and `Vs enemy team` |
+| `Extra` | the enhanced copy and the bonus item; `0.00` on a plain card |
+
+A card that was not matched, or a draft with no model, keeps the 0.5.12 box. The `SBH draft` line's `model` carries the three
+labels. A 0.5.12 log is still replayed with the 0.5.12 rows.
+
+**The RE-ROLL THIS SET plate has a hover box** when a re-roll is called:
+
+| Line | What it is |
+| --- | --- |
+| `Re-roll points` | the heading: these are the re-roll rule's own points, not the model score |
+| `Best card now` | the best card of this set |
+| `Expected best after a re-roll` | the average best card over the game's own draw |
+| `Gain` | the second less the first |
+| `Keeping it for later sets` | what the re-roll is worth if kept for the round's later sets |
+| `Better card: n%` | how often a re-roll brings a better card |
+
+The `SBH draft` line gains `best` and `expected`, and `SBH hover` logs the plate as `slot: "reroll"`.
+
+**Ability points are marked in the hero's most common high-elo order.** `npm run abilities` reads every high-elo player-match
+of the drafts window (386,888), keeps the ones that bought all 12 points, and groups the purchases by what the points handed
+out by each round can buy (6, 12, 17, 22 and 32 in total). The order used most is shipped; ties go to the order with more wins,
+then to the lowest slots first. A hero whose leading order has under 30 matches keeps the build model's marking; no hero does
+today. In a match the mod walks the order from what you already own, so points bought out of order are skipped. `SBH pips`
+logs `order: "high-elo"` or `"model"`.
+
+Checked on the 31,611 later matches the orders were not counted from (110,776 player-rounds): the old model marking named
+exactly the points bought in 53.3% of rounds, the fixed order in 37.1%. So the fixed order
+matches what players go on to buy less often than the model did. It is shipped because it shows one known order from start to end.
+
 ## What else it draws
 
 - An enhanced card's plate ends with `Enhanced` (before 0.5.11, `Enhanced +n`).
@@ -238,8 +277,8 @@ The rows still sum to the model score to the cent. The `SBH draft` log line keep
   that option is filled in the game's ability point colour.
 - On the ability bar, every point this round's ability points buy is filled in the game's ability point colour, not only the next
   purchase: the budget is what the game has handed out by this round (6, 6, 5, 5 and 10 points), less what you already spent in any order. A tier is marked only
-  above one that is bought or marked. The order is the build model's when it was trained with ability points (asked again after each
-  planned point), else the hero's. A mark goes once its point is bought, the rest are planned again, and each point bought is logged
+  above one that is bought or marked. From 0.5.13 the order is the hero's most common high-elo order (see below); before that it
+  was the build model's. A mark goes once its point is bought, the rest are planned again, and each point bought is logged
   as `SBH ability`.
 - A card with a bonus item picture uses up an item you own and gives another item of that item's tier. A script cannot read the
   picture, so the bonus first counts as the average of the items it can be. The mod then asks the game to open that picture's own tooltip, unseen and without your mouse: the
