@@ -35,7 +35,7 @@ games the item counts came from. To move the window forward, run the full `npm r
 
 ## The popularity weight in the mod
 
-The grades above are the same in the app and in the mod. What changed in mod 0.5.0 is how much an item's pick rate counts in the
+The grades above are the same in the app and in the mod. From mod 0.5.12 the letter on the mod's plate is no longer this grade but the item's letter on your hero (see [Mod How It Works](Mod-How-It-Works), Hero letter); the grades here still feed the draft score. What changed in mod 0.5.0 is how much an item's pick rate counts in the
 draft score: the popularity term weighs 0.5 in the mod instead of the app's 1.0. Popular items still rank high, but a less picked item
 that wins more can now pass them. `npm run report` prints Infernus's tier-4 items ranked at both weights side by side, and a list of
 items whose advised rank is 5 or more places from the rank winners pick them at. A `Build fit` row adds up to 0.5 more, split across

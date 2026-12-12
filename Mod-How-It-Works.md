@@ -31,7 +31,7 @@ The vpk is 6.4 MB (1.9 MB zipped). Nothing is added to a card and no listener si
    be the next pick given what you picked this match, in order. The three ratings are made shares of 1 and times 0.5, and added to the
    scores as a `Build fit +n` row.
 4. Each card's plate fades in over 0.3 s as that card finishes its reveal (at about 0.6, 1.0 and 1.4 s, later for a rare or legendary
-   card): a tier letter and, from 0.5.11, a sign for the model score (before 0.5.11, `Score: <n>`) in the game's oracle and block fonts. The card to take glows in its category's colour (orange
+   card): a tier letter (from 0.5.12 the item's letter on your hero, see Hero letter below; before that the all-hero grade) and, from 0.5.11, a sign for the model score (before 0.5.11, `Score: <n>`) in the game's oracle and block fonts. The card to take glows in its category's colour (orange
    weapon, green vitality, purple spirit) and its plate tilts like the game's rare tag. The other two are dimmed.
 5. If a re-roll is the better call and the game's label says one is left, a gold `RE-ROLL` plate and glow go on the re-roll button with
    the third card, and all three cards dim.
@@ -149,7 +149,7 @@ From 0.5.9 the cards are ordered by a model fitted on the cards high-elo players
 below zero for most cards and did not match the hover rows. 0.5.11 changes what is shown and nothing about the picks: the card to
 take, close calls and re-roll calls are 0.5.10's on all 18,219 Test sets.
 
-The plate shows the tier letter and a sign for the model score:
+The plate shows the tier letter (the all-hero grade in 0.5.11, the hero's own letter from 0.5.12) and a sign for the model score:
 
 | Sign | Model score |
 | --- | --- |
@@ -186,6 +186,44 @@ The hover box reads, top to bottom:
 
 Each row is the model's own term for those inputs, so the rows show what the model weighs: tier and the enhanced copy count as much
 as the fitted pick terms. The `SBH draft` log line keeps `scores` and gains `signs` and `model` (the rows as numbers).
+
+## Hero letter (0.5.12)
+
+In 0.5.11 the letter was the all-hero grade of the [Tier List](Tier-List), and the card to take often carried a lower letter than
+a card beside it: in 34.9% of the frozen Test sets and 33.9% of the fresh ones. 0.5.12 changes the letter and the hover rows and
+nothing about the picks: the card to take, close calls, re-roll calls and model scores are 0.5.11's on all 18,219 Test sets.
+
+The letter is now cut from the hero part of the model score: the part that is the same for one item on one hero in every draft
+(the model's term for the item, its term for the item on your hero, and the win rate, pick rate, kit and tier inputs of a plain
+card with nothing owned). Your hero's items are ranked by that number, highest first:
+
+| Letter | Place among your hero's items |
+| --- | --- |
+| `S` | top 10% |
+| `A` | next 20% |
+| `B` | next 40% |
+| `C` | next 20% |
+| `D` | last 10% |
+| `-` | the high-elo data does not hold the item |
+| `?` | the card was not matched, or no model |
+
+An enhanced card shows its plain item's letter. With the new letter the card to take sits below another card's letter in about
+14% of sets (14.2% frozen, 13.8% fresh), and the hover box shows why in those.
+
+After `Model score: n, from the rows below` the rows now read:
+
+| Row | What it adds up |
+| --- | --- |
+| `<Hero> tier <letter>: n` | the number behind the letter, the same in every draft; always shown |
+| `Enhanced` | the enhanced copy; a plain card has no such row |
+| `Vs enemy team` | the enemy heroes |
+| `With your items` | the items you own |
+| `Build fit` | the Build fit model |
+| `Round and cost` | the card's tier by round and re-rolls left, and against the best other card |
+| `Other` | every other input and the model's constants |
+
+The rows still sum to the model score to the cent. The `SBH draft` log line keeps `grades` (the all-hero letters) and gains
+`heroGrades` and `heroTier` (the tier row's number for each card).
 
 ## What else it draws
 
