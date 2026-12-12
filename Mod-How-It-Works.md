@@ -31,12 +31,13 @@ The vpk is 6.4 MB (1.9 MB zipped). Nothing is added to a card and no listener si
    be the next pick given what you picked this match, in order. The three ratings are made shares of 1 and times 0.5, and added to the
    scores as a `Build fit +n` row.
 4. Each card's plate fades in over 0.3 s as that card finishes its reveal (at about 0.6, 1.0 and 1.4 s, later for a rare or legendary
-   card): a tier letter and `Score: <n>` in the game's oracle and block fonts. The card to take glows in its category's colour (orange
+   card): a tier letter and, from 0.5.11, a sign for the model score (before 0.5.11, `Score: <n>`) in the game's oracle and block fonts. The card to take glows in its category's colour (orange
    weapon, green vitality, purple spirit) and its plate tilts like the game's rare tag. The other two are dimmed.
 5. If a re-roll is the better call and the game's label says one is left, a gold `RE-ROLL` plate and glow go on the re-roll button with
    the third card, and all three cards dim.
 6. Hovering a plate shows the rows that add up to its score. Under the win-rate row it says `<n> matches on <hero>`: how many matches
-   that rate rests on. From 0.5.8 that row reads `Wins above <hero> average` or `Wins below <hero> average`.
+   that rate rests on. From 0.5.8 that row reads `Wins above <hero> average` or `Wins below <hero> average`. From 0.5.11 the box
+   shows the model score and its rows instead (see Signs and model rows below).
 7. A line with `SBH draft` goes to the game's `console.log` with the full input and the call.
 
 ## Wins below the hero's average (0.5.7)
@@ -142,9 +143,53 @@ all heroes pooled under 30 offers). Each number has a match-cluster bootstrap SE
 `High-elo drafts`, with Y1 per hero, the re-roll calls against the re-rolls players made, the median time to pick per round, what was
 kept when Spirit Burn met Greater Expansion and when Mystic Expansion met Extra Spirit, and drafts 1 and 8 of the 12-09 log.
 
+## Signs and model rows (0.5.11)
+
+From 0.5.9 the cards are ordered by a model fitted on the cards high-elo players kept, and the plate showed its score, which runs
+below zero for most cards and did not match the hover rows. 0.5.11 changes what is shown and nothing about the picks: the card to
+take, close calls and re-roll calls are 0.5.10's on all 18,219 Test sets.
+
+The plate shows the tier letter and a sign for the model score:
+
+| Sign | Model score |
+| --- | --- |
+| `−` | under -1.5 |
+| `~` | -1.5 to under 0 |
+| `+` | 0 to under 1 |
+| `++` | 1 to under 2.5 |
+| `+++` | 2.5 or more |
+| `?` | no model score |
+
+No number is on the plate. An enhanced card's plate reads `Enhanced`.
+
+The hover box reads, top to bottom:
+
+1. The card's name and sign.
+2. `Close call with <card>` and `Better card on a re-roll: n%` when they apply.
+3. `Win rate on <Hero>: +2.1% against the average item, 1,240 matches`: the card's win rate on your hero, pulled toward the average
+   when matches are few, minus your hero's average item. Under 0.05 it reads `average`.
+4. `Kept by high-elo players: n%`: the share the model expects to keep this card from this set.
+5. `Model score: n, from the rows below`.
+6. The rows, which sum to the model score to the cent. A row at 0.00 is left out.
+
+| Row | What it adds up |
+| --- | --- |
+| `Item tier` | the card's tier, by round and re-rolls left, and against the best other card |
+| `Enhanced` | the enhanced copy; a plain card has no such row |
+| `Popularity` | pick rate on your hero |
+| `Win rate` | wins above or below your hero's average item |
+| `Vs enemy team` | the enemy heroes |
+| `With your items` | the items you own |
+| `Hero and build fit` | your hero's kit and the Build fit model |
+| `High-elo picks on <Hero>` | how often high-elo players kept this card, on your hero and on all heroes |
+| `Other` | every other input and the model's constants |
+
+Each row is the model's own term for those inputs, so the rows show what the model weighs: tier and the enhanced copy count as much
+as the fitted pick terms. The `SBH draft` log line keeps `scores` and gains `signs` and `model` (the rows as numbers).
+
 ## What else it draws
 
-- An enhanced card's plate ends with `Enhanced +n`.
+- An enhanced card's plate ends with `Enhanced` (before 0.5.11, `Enhanced +n`).
 - An enhanced card is also compared with the cards beside it by the hero's own match rows: matches with the enhanced copy against
   matches with the other card as offered. Where the enhanced copy wins more, it scores above that card by the gap
   (10 per win-rate point in ten), and the tooltip row reads `Enhanced beats <card> +n (a% to b% wins)`. Without it the tier term had a
