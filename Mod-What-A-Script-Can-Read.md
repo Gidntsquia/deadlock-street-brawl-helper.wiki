@@ -1,13 +1,10 @@
 # Mod What A Script Can Read
 
-What a Panorama script inside Deadlock's HUD can and cannot read, found with a probe mod (130 tests, 2,531 logged values, one match on
-2026-12-07) and the matches after it. Layout sizes are for a 2560x1440 HUD at uiscale 1.33, which is 1920x1080 layout px.
+These are my notes on what a mod's script can see in Deadlock's HUD. They're from a test mod (130 tests and 2,531 logged values in one match on 2026-12-07) and later matches. Sizes are for a 2560x1440 HUD at uiscale 1.33, which is 1920x1080 in layout pixels.
 
-## What 0.5.14 does with these reads
+## What 0.5.14 does with these
 
-The mod turns the reads below into advice on the draft screen: a letter and a sign on each card's plate, the card to take, a
-re-roll call whose hover box is on the same scale as the cards (new in 0.5.14), and marks on the ability points to buy.
-[Mod How It Works](Mod-How-It-Works) goes through one draft step by step.
+It uses them to rate your cards, highlight the pick, tell you when to re-roll (with scores that match the cards, new in 0.5.14) and mark your ability points. [Mod How It Works](Mod-How-It-Works) goes through it.
 
 ## Reads that work
 
@@ -29,58 +26,44 @@ re-roll call whose hover box is on the same scale as the cards (new in 0.5.14), 
 
 ## Reads that don't work
 
-- The shop header ("Infernus's Recommended Mods", heroid 1) is the wrong hero.
-- A card has no item id, class name or source a script can read. `itemname`, `abilityname`, `mod_name` and `itemid` are all empty. The
-  printed name is the only identity.
-- An owned icon exposes no attributes, dialog variables, `Data()` keys or image source. 30 attribute names and 33 text fields were tried.
-  Items that share `m_strCSSClass` (Weapon Shielding, Spirit Shielding and Battle Vest all show `bulletShield`) differ only in the
-  picture, which a script can't compare.
-- The bonus item on a card is a picture only.
-- The shop marks no item as owned: 156 shop panels, 0 with an owned class.
+- The shop header ("Infernus's Recommended Mods", heroid 1) shows the wrong hero.
+- Cards don't give a script an item id or class name. `itemname`, `abilityname`, `mod_name` and `itemid` are all empty, so the printed name is all there is.
+- Item icons in your inventory don't give anything either. I tried 30 attribute names and 33 text fields. Weapon Shielding, Spirit Shielding and Battle Vest all show up as `bulletShield` and only the picture is different, which a script can't check.
+- The bonus item on a card is just a picture.
+- The shop doesn't mark which items you own. I checked 156 shop panels.
 
 ## What the script engine offers
 
-- `$.Msg` lines reach `console.log`. `$.Schedule`, `$.CreatePanel`, `$.Localize`, `$.GetContextPanel`, `$.RegisterEventHandler`,
-  `SetPanelEvent`, `SetAttributeString` and `BLoadLayout` exist. `$.AsyncWebRequest` and `BLoadLayoutAsync` do not, so a script has no
-  network access.
-- Scripts of different layout includes do not share scope. A root panel attribute is the way to pass a value between them.
-- The app's engine, bundled by esbuild, runs in 14 to 33 ms. A 15 MB script loads in 672 ms.
-- The draft script is loaded again several times in a match (3 times in the probe match), so anything it must remember goes in a panel
-  attribute.
-- The card panels are reused from one draft to the next: an attribute set on `DraftOption1` in one draft reads back in the next.
-- Event `CitadelItemDraftEnterState` fires with states 0 to 4.
-- The first walk of the HUD for the pips covers about 33,000 panels and took 1,089 ms in one tick, once per load.
+- `$.Msg` writes to `console.log`. `$.Schedule`, `$.CreatePanel`, `$.Localize`, `$.GetContextPanel`, `$.RegisterEventHandler`, `SetPanelEvent`, `SetAttributeString` and `BLoadLayout` work.
+- `$.AsyncWebRequest` and `BLoadLayoutAsync` don't exist, so a script can't use the network.
+- Scripts from different layouts can't see each other's variables. You can pass values through an attribute on the root panel.
+- The scoring code runs in 14 to 33 ms. A 15 MB script takes 672 ms to load.
+- The draft script gets reloaded a few times per match (3 in the test match), so save anything important in a panel attribute.
+- Card panels get reused between drafts. An attribute set on `DraftOption1` is still there next time.
+- The `CitadelItemDraftEnterState` event fires with states 0 to 4.
+- Looking for the ability pips the first time means going through about 33,000 panels, which took 1,089 ms once per load.
 
 ## Things that crashed the game
 
-- Listening to `CitadelPurchaseModItem` or `CitadelShopModIconClickedInPurchasePanel`. Both crashed the game. The build refuses those
-  names and `SetFocus` in the mod's sources.
+- Listening to `CitadelPurchaseModItem` or `CitadelShopModIconClickedInPurchasePanel` crashed the game. The build won't allow those or `SetFocus`.
 
 ## Layout facts
 
 - The cards are 400x400 layout px at 334,475 / 760,229 / 1186,475 inside the draft panel.
-- The game's `.upgradeReadyFlash` child covers a pip while `canAffordUpgrade` is on. A fill on the pip's container shows only when that
-  child is collapsed.
-- The game deals the three cards over about a second. The third card's `reveal` class going away is the moment all three are up.
-- When a card's item is built from an item you own, the pick uses that item up and the game gives one item of the used-up item's tier,
-  of any category, in its place (seen: Spirit Lifesteal to Enduring Speed, Extra Spirit to Melee Lifesteal, Compress Cooldown to Battle Vest).
+- While `canAffordUpgrade` is on, `.upgradeReadyFlash` covers the pip. You have to collapse it to see a color set on the pip's container.
+- Cards are dealt over about a second. All three are up once the third card loses its `reveal` class.
+- If a card is built from an item you own, picking it uses up that item and you get a different one of the same tier in any category. I've seen Spirit Lifesteal turn into Enduring Speed, Extra Spirit into Melee Lifesteal and Compress Cooldown into Battle Vest.
 
 ## What it reads
 
-The table above is the whole list: your hero, the enemy heroes, the three card names and their marks, the round, the choice, the
-re-roll count, your owned items and your ability points, all from panels of the game's own HUD. The mod reads no memory and no game
-files while you play, and it never clicks or picks for you.
+While you play, the mod reads what's already on your screen through the game's HUD. That's your hero, the enemy heroes, the names on the three cards, the round, how many re-rolls you have, the items you own and your ability points. It doesn't read the game's memory or files, and it won't click or pick anything for you.
 
-It makes no network call and sends nothing. The game's script engine has no web request for a mod to use, and all the data the mod
-needs is packed inside the vpk.
+It doesn't send anything anywhere. Mods like this can't make web requests, so all the item data comes packed inside the mod.
 
 ## How it was built
 
-[Claude Code](https://claude.com/claude-code) wrote the code. I designed the mod, tested it in my own matches and decided what it
-does. Every change is in the [commit history](https://github.com/Gidntsquia/deadlock-street-brawl-helper/commits/main).
+I had [Claude Code](https://claude.com/claude-code) write the code. I came up with how the mod should work, decided what went in and tested it in my own matches. You can see all the changes in the [commit history](https://github.com/Gidntsquia/deadlock-street-brawl-helper/commits/main).
 
-## Fair play
+## Is it fair?
 
-The mod gives you no better cards than the game deals. It helps you choose among the three you were offered the way a skilled player
-already does from experience, and anyone can learn the same choices by playing. Street Brawl is a for-fun mode, and the mod is most
-useful when you try a hero you've never played and don't know its items or ability order yet.
+You get the same three cards you'd get without it. The mod helps you pick the way good players already pick, and you could learn all of it yourself by playing enough. Street Brawl is mostly a for-fun mode anyway. I like the mod for trying a hero I've never played, since I don't have to know the right items or ability order yet.
