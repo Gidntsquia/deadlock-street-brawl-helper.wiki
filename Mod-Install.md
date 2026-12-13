@@ -24,6 +24,17 @@ mod needs; Deadlock Mod Manager sets that up for you.
 Start Deadlock. The queue screen shows a teal line `SB helper <version> loaded` in the top left corner. Then play a Street Brawl match:
 the plates show on the first draft.
 
+## What you get in 0.5.14
+
+- A plate above each card: a tier letter for the item on your hero (`S` to `D`) and a sign for the card's score in this draft
+  (`−`, `~`, `+`, `++` or `+++`). The card to take gets a ring and a filled plate.
+- Hover a plate for three rows that sum to the card's score: `Base item value`, `Context` and `Extra`.
+- A gold `RE-ROLL THIS SET` plate when a re-roll is the better call. Hover it for the best card now, the expected best after a
+  re-roll and the gain, on the same scale as the cards (new in 0.5.14).
+- Marks on the ability points to buy this round, in the order high-elo players on your hero most often buy them.
+
+[Mod How It Works](Mod-How-It-Works) has the details.
+
 ## Remove it
 
 In Deadlock Mod Manager, click `Remove` on the mod. By hand, delete the vpk you added.
@@ -36,3 +47,22 @@ In Deadlock Mod Manager, click `Remove` on the mod. By hand, delete the vpk you 
   quickbuy row and the imbue ability picker.
 - A line under the cards that says one owned item is not identified means two or more items share the icon the game shows. Hover that
   item in your item grid (Tab) and the line goes away.
+
+## What it reads
+
+From the game's HUD the mod reads your hero, the enemy heroes, the three card names, the round, the re-roll count, your owned items and
+your ability points. It reads no memory and no game files while you play, and it never clicks or picks for you.
+
+It makes no network call and sends nothing. The game's script engine has no web request for a mod to use, and all the data the mod
+needs is packed inside the vpk.
+
+## How it was built
+
+[Claude Code](https://claude.com/claude-code) wrote the code. I designed the mod, tested it in my own matches and decided what it
+does. Every change is in the [commit history](https://github.com/Gidntsquia/deadlock-street-brawl-helper/commits/main).
+
+## Fair play
+
+The mod gives you no better cards than the game deals. It helps you choose among the three you were offered the way a skilled player
+already does from experience, and anyone can learn the same choices by playing. Street Brawl is a for-fun mode, and the mod is most
+useful when you try a hero you've never played and don't know its items or ability order yet.

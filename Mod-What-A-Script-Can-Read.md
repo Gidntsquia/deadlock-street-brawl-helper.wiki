@@ -3,6 +3,12 @@
 What a Panorama script inside Deadlock's HUD can and cannot read, found with a probe mod (130 tests, 2,531 logged values, one match on
 2026-12-07) and the matches after it. Layout sizes are for a 2560x1440 HUD at uiscale 1.33, which is 1920x1080 layout px.
 
+## What 0.5.14 does with these reads
+
+The mod turns the reads below into advice on the draft screen: a letter and a sign on each card's plate, the card to take, a
+re-roll call whose hover box is on the same scale as the cards (new in 0.5.14), and marks on the ability points to buy.
+[Mod How It Works](Mod-How-It-Works) goes through one draft step by step.
+
 ## Reads that work
 
 | Read | Panel path | What was seen |
@@ -58,3 +64,23 @@ What a Panorama script inside Deadlock's HUD can and cannot read, found with a p
 - The game deals the three cards over about a second. The third card's `reveal` class going away is the moment all three are up.
 - When a card's item is built from an item you own, the pick uses that item up and the game gives one item of the used-up item's tier,
   of any category, in its place (seen: Spirit Lifesteal to Enduring Speed, Extra Spirit to Melee Lifesteal, Compress Cooldown to Battle Vest).
+
+## What it reads
+
+The table above is the whole list: your hero, the enemy heroes, the three card names and their marks, the round, the choice, the
+re-roll count, your owned items and your ability points, all from panels of the game's own HUD. The mod reads no memory and no game
+files while you play, and it never clicks or picks for you.
+
+It makes no network call and sends nothing. The game's script engine has no web request for a mod to use, and all the data the mod
+needs is packed inside the vpk.
+
+## How it was built
+
+[Claude Code](https://claude.com/claude-code) wrote the code. I designed the mod, tested it in my own matches and decided what it
+does. Every change is in the [commit history](https://github.com/Gidntsquia/deadlock-street-brawl-helper/commits/main).
+
+## Fair play
+
+The mod gives you no better cards than the game deals. It helps you choose among the three you were offered the way a skilled player
+already does from experience, and anyone can learn the same choices by playing. Street Brawl is a for-fun mode, and the mod is most
+useful when you try a hero you've never played and don't know its items or ability order yet.
