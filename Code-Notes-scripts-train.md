@@ -38,18 +38,22 @@
 ## scripts/train/fit-pairs.ts
 
 - `fit-pairs.ts` `MIN_PAIR_SETS`: Fit sets a pair term must be offered in to get a weight.
-- `fit-pairs.ts` `MOD_INPUTS`: a card's x is the shipped fit's inputs, then the two new inputs the mod could read, then game time and the rare flag, which the mod does not read.
-- `fit-pairs.ts` `XCard`: `pairs` are named `e<enemy hero>|<card>` and `o<owned item>|<card>`.
-- `fit-pairs.ts` `XSet`: `kept` is the kept card's place, -1 when it is not known.
-- `fit-pairs.ts` `xCards`: starts from the mod's own reading (`pairedCardsOf` in src/draft/core/fit-table.ts) so the candidates score what ships; `min` and `rare` come from the replay only.
 - `fit-pairs.ts` `fitX`: the penalty is l2 / 2 x the sum of squared weights, the same as `fit` in fit.ts, with the pair terms added.
+
+## scripts/train/fit-sets.ts
+
+- `fit-sets.ts`: everything that turns a replay row into the fit's inputs. It is its own file because `loop-score.ts` caches the feature sets under a hash of this file, src/draft/core, vendor/app and the drafts file: a change to the fit itself (fit-pairs.ts, fit.ts, fit-tables.ts) leaves the cache good, a change here or in the mod's reading rebuilds it (about 2 min on 3 processes).
+- `fit-sets.ts` `MOD_INPUTS`: a card's x is the shipped fit's inputs, then the two new inputs the mod could read, then game time and the rare flag, which the mod does not read.
+- `fit-sets.ts` `XCard`: `pairs` are named `e<enemy hero>|<card>` and `o<owned item>|<card>`.
+- `fit-sets.ts` `XSet`: `kept` is the kept card's place, -1 when it is not known.
+- `fit-sets.ts` `xCards`: starts from the mod's own reading (`pairedCardsOf` in src/draft/core/fit-table.ts) so the candidates score what ships; `min` and `rare` come from the replay only.
+- `fit-sets.ts` `fitSetOf`: the rule call is made with rerolls 0 because the rule rows do not depend on the re-roll deal; the inputs still carry the set's real re-roll count.
 
 ## scripts/train/fit-tables.ts
 
-- `fit-tables.ts` `main`: `npm run qualifying`: fits the paired logit on Fit and writes data/fit-table.json with the facts the proof prints (branch, counts, L2, pair scale, tie margin, which table ships).
-- `fit-tables.ts` `L`: the L2 penalties tried; the one with the best Y1 on the newest HOLD_SHARE of Fit matches wins, the larger on a tie, and the final fit uses every Fit match.
-- `fit-tables.ts` `smallestNear`: the pair scale is the smallest tried one whose holdout Y1 is within SCALE_SLACK of the best, so pair terms are only as strong as the holdout asks.
-- `fit-tables.ts` `SHIPPED_BEFORE`: the table shipped before the refit; when the refit's fresh Test Y1 is below this table's, this table ships again with the chosen pair scale.
+- `fit-tables.ts` `main`: `npm run qualifying`: fits the recipe on old-window Fit and writes data/fit-table.json with the facts the proof prints (counts, L2, pair scale, tie margin, which table ships). Matches after Dec 10 are never part of Fit, however many the fetch brought.
+- `fit-tables.ts` `fitRecipe`: the one fit both `npm run qualifying` and `npm run loop:score` make. `L2` and `PAIR_SCALE` are no longer picked on the holdout: the agreement loop scores a change to them on 5 folds of Fit, which sees about 0.15 points where the holdout saw 0.3.
+- `fit-tables.ts` `SHIPPED_BEFORE`, `SHIP_SES`: the table shipped before the refit. The refit ships unless its fresh Test Y1 is below that table's by more than 2 paired match-cluster SE; fresh Test alone cannot tell a difference under about 1 point, so a bare "lower" would keep the old table on noise.
 - `fit-tables.ts` `tieMarginOf`: read per bin: of TIE_GRID, the largest margin whose own tenth-wide bin has the top card kept within TIE_SES SE of half the holdout sets; the first when none is. Read over every set under the margin instead, the first bin outside 2 SE would end the search (0.1 on the first refit, where the 0.1 to 0.2 bin was 55.8% of 382 sets and the 0.2 to 0.3 bin 54.9% of 406).
 - `fit-tables.ts` `sharesIn`: one row per margin bin; `sharesUnder` is the same over all sets under the margin. The proof prints both.
 
@@ -60,6 +64,23 @@
 - `fit.ts` `LossSets`: `ow` is where the input weights start in x.
 - `fit.ts` `fit`: a conditional logit where a card's utility is its strength on the hero plus its strength across heroes plus weighted context inputs; weights are rounded at the steps the mod carries, so the table scored is the table shipped.
 - `fit.ts` `tiedTop`: cards equal to the highest utility at 2 decimals are tied for first.
+
+## scripts/train/loop-score.ts
+
+- `loop-score.ts` `main`: `npm run loop:score`, the Metric of the agreement loop (plans/PLAN.md "Judged loop", number mode). It scores HEAD and prints the score as the last line; exit 0 always, because the loop script reads a non-zero exit as a crash.
+- Y1: 5 folds of old-window Fit, fold = rank of the match id mod 5, each fold called by `fitRecipe` on the other four, packed and unpacked first so the table scored is the table the mod would carry. No re-roll deal runs for Y1; the first card does not depend on it.
+- Re-roll agreement: `callFor` with the fold-0 table on 1,000 fold-0 sets with a re-roll left (seed 14), a set counting when the player re-rolled or kept a card. Deals are seeded per set, so two commits see the same deals.
+- `resultOf`: the per-set results go to build/loop-score/<commit>.json and a stored commit is never scored twice (Capture and Metric of one candidate share one run). A tree with uncommitted changes is scored into `uncommitted.json` and pairs with HEAD.
+- `reference`: the nearest ancestor with a stored result. The loop keeps on a bare "higher", so the keep margin is in the number: score = reference score + dY when |dY| is at least 2 paired SE + dR when |dR| is at least 2 paired SE. A gain inside the noise leaves the score where it was and the candidate is not kept.
+- `guardFaults`: `--guard`. The start commit is the end of the reference chain. Fails when SCORE_FILES or the drafts file differ from it (a candidate must not edit its own yardstick), when re-roll is called on under half or over twice the players' share of the sample (never calling re-roll agrees with players more than any real rule, so the label could be silenced for points), or when the packed fold-0 table grew over 40,000 bytes (48,175 are left under the vpk cap).
+- `setsFile`: the feature-set cache, see fit-sets.ts. `LOOP_JOB` and `LOOP_SETS` tell the forked processes which of the three jobs (sets, fits, rerolls) to serve.
+- Frozen and fresh Test are never read here; they have chosen things in every release and are read once after the loop.
+
+## scripts/train/loop-stats.ts
+
+- `loop-stats.ts` `clusterRate`: a share over sets with a bootstrap SE of 200 resamples of whole matches (sets of one match are not independent).
+- `loop-stats.ts` `pairedGain`: the difference per set on the rows both commits scored; pairing is what brings the SE of a Y1 gain from about 0.3 to under 0.1.
+- `loop-stats.ts` `slicesText`: the Capture file `slices.md`, read before each round to pick hypotheses: Y1 by round, tier of the kept card, margin, Enhanced and hero, re-roll agreement by round and by what the player did, each with its set count and its gain over the reference.
 
 ## scripts/train/proof-stats.ts
 
@@ -140,7 +161,7 @@
 - `sets.ts` `rowsOf`: re-rolls left is the round's allowance less the sets marked rerolled before it in the round; owned items are draftable items bought before the set's first tick in game time and not sold by then.
 - `sets.ts` `cardKey`: `<id>:1` enhanced, `<id>:0` plain.
 - `sets.ts` `rng`: seeded so the SEs and the random scorer's Y2 are the same on every run.
-- `sets.ts` `windowsOf`: Fit is the old window's matches from PATCH on and below FIRST_TEST. New matches join only when there are MIN_NEW_MATCHES or more: then their newest NEW_TEST_SHARE is New Test and the rest joins Fit. With fewer, every new match is New Test and Fit is unchanged. Frozen and fresh Test matches are never fitted on.
+- `sets.ts` `windowsOf`, `fitOf`: Fit is the old window's matches from PATCH on and below FIRST_TEST. Every match after the old and fresh windows is New Test, however many arrive; they wait for a later refit. Frozen and fresh Test matches are never fitted on.
 - `sets.ts` `frozenOf`: a Test match read after the Test list was fixed is left out.
 
 ## scripts/train/workers.ts
