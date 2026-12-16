@@ -87,7 +87,7 @@
 
 ## scripts/train/named.ts
 
-- `named.ts`: `npm run named`. data/named-calls.json holds the sets the user named a call on, each with the calls he accepts, and no account id. Each is replayed under every seed of `seeds`; a call passes only when all seeds give an accepted call, and a miss exits 1.
+- `named.ts`: `npm run named`. data/named-calls.json holds the sets the user named a call on, each with the calls he accepts, and no account id. Each is replayed under every seed of `seeds`; a call passes only when all seeds give an accepted call. An entry with `firm` also misses when any card is marked close (he said firmly or only). An entry with `held` is left out of the run and scored only by `npm run named -- --held`, which is run once, when the loop has ended; no change to the call is chosen on those. The last line is `misses: <n>`, the loop's metric, and a miss exits 1. `source` says where the set came from: `Fresh <n>` entries are the drafts of the 0.5.18 fresh page, by its numbers.
 
 ## scripts/train/proof-stats.ts
 

@@ -196,9 +196,9 @@
 
 ## scripts/report/judged-drafts.ts
 
-- `judged-drafts.ts`: the capture of the judged loop. Writes one text file per draft for judges that see no game: every card's name, Enhanced, tier, cost, slot, hover-box lines and the share of Fit sets in which strong players kept it (on the hero and on any hero, with counts), then the call, the margin over the runner-up, the re-roll numbers and what the player did.
+- `judged-drafts.ts`: the capture of the judged loop. Writes one text file per draft for judges that see no game: every card's name, Enhanced, tier, cost, slot, hover-box lines and the share of Fit sets in which strong players kept it (on the hero and on any hero, with counts), then the call, the highest win value against the next, the re-roll numbers and what the player did.
 - `judged-drafts.ts` `PAGE_LOGGED`, `PAGE_SETS`: the ten drafts of the page the user rejected (report/examples-0517), in its order, so `Example 7` and `Example 9` in his words are files example-07 and example-09. The tenth is a replay set the repair now drops (tiers 4, 2, 5): the replay holds a bonus item's id in one slot and the main item cannot be told. It is read with the mark lifted, the slot more than one tier (`TIER_SPREAD_MAX`) under the set's top is shown as a card not read, and the call is the one the mod makes with an unread card.
-- `judged-drafts.ts` `draftLists`: `fresh(from)` is 10 Infernus logged choices and 10 Kelvin sets of drafts-new.jsonl.gz from `from` on, in log order and in a seed-1 shuffle, the page's ten left out. The capture writes `fresh(0)` into `fresh/`; loop-end.ts shows `fresh(10)`, which no judge is given.
+- `judged-drafts.ts` `draftLists`: `fresh(from)` is 10 Infernus logged choices and 10 Kelvin sets of drafts-new.jsonl.gz from `from` on, in log order and in a seed-1 shuffle, the page's ten left out. The capture writes `fresh(0)` into `fresh/`. `rest` is both lists whole, the page's ten left out; loop-end.ts draws its page from them.
 
 ## scripts/report/log-watch.ts
 
@@ -214,8 +214,9 @@
 
 ## scripts/report/loop-end.ts
 
-- `loop-end.ts`: `npm run loop:end`. Writes report/loop-end-0518.md: the named-call score and each call's line, then the judged loop's rows of plans/loop/results.tsv by round (kept or reverted) and plans/loop/faults.md. When every named call passes it also writes report/fresh-0518/index.html: the next 20 fresh drafts with plates and hover boxes, those whose call differs from 0.5.17 first and marked; with a miss no page is written.
-- `loop-end.ts` `BEFORE`: data/fresh-calls-before.json, 0.5.17's call on those 20 sets, made once from a checkout of the 0.5.17 commit and matched by hero, round, set, re-rolls and card names.
+- `loop-end.ts`: `npm run loop:end`. Writes report/loop-end-<version without dots>.md. It opens with the held-out score and each held call by name, read from plans/loop/held.txt: the output of `npm run named -- --held`, run once when the loop ended and stored, because the held calls may be read only once. Then the visible named calls, the loop's rows of plans/loop/results.tsv by round (kept or reverted) and the summary lines of report/calls-proof.md.
+- `loop-end.ts` `freshPage`: report/fresh-<version>/index.html, written whether or not a held call missed: the first 10 Infernus logged choices and the first 10 Kelvin sets of drafts-new.jsonl.gz (seed-1 shuffle) that are in neither data/named-calls.json nor data/shown-sets.json, with owned items, enemies, the three cards with Enhanced and bonus, the call, any close mark and the hover boxes. With fewer than 10 of a kind left it shows those and says how many. A set counts as shown when its source, round and set match an entry, or its hero, round, set and card names do (the named calls carry no source).
+- `loop-end.ts` `SHOWN_SETS`: data/shown-sets.json, every set a judge or the user has been shown: the 0.5.18 loop's captures, the 0.5.17 page, the 0.5.18 fresh page, and each page this script writes (`on` says where). By source (log and draft, or match), hero, round, set and card names; no account id. A rerun drops the entries of its own page before choosing, so it draws the same 20.
 
 ## scripts/report/main.ts
 

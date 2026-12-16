@@ -120,6 +120,6 @@
 
 ## Call, close mark and repair tests
 
-- `call.test.ts`: the re-roll test replaces the keep values with a very high and a very low table to see the call flip on the same set, then checks the shipped values against the logged gap. The two-re-roll test reads `keepValue` on sets 2 and 3. The close-mark test gives two cards spreads wider and narrower than their gap. The part test owns a component of an offered item and checks main less part plus bonus.
+- `call.test.ts`: the re-roll test replaces the keep values with a very high and a very low table to see the call flip on the same set, then checks the shipped values against the logged gap. The two-re-roll test reads `keepValue` on sets 2 and 3. The standard-error close-mark test passes no pick table, the only case that margin is used in. The band tests take the shipped pick table's order of a logged set and a made-up win table: round 1 has five rounds left, so a band of 0.37; a made table's value counts five times. The part test owns a component of an offered item and checks main less part plus bonus.
 - `repair.test.ts`: a set whose option slot holds a bonus id gets the bought main item back; a set with a zero slot or tiers two apart is marked `bad`.
 
