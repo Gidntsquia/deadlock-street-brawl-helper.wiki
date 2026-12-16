@@ -24,11 +24,14 @@
 
 ## src/draft/core/call.ts
 
-- `call.ts` `REROLL_DEALS`: the number of dealt re-rolls behind the re-roll box's expected best.
-- `call.ts` `callFor`: the rule call supplies the plates (names, reads, notes); the order, the tie and the re-roll call come from the win table's scores. With no win table, an unread card or an item the table lacks the rule call stands and no plate has model rows (`box` null).
-- `call.ts` `winCall`: the take is the highest win value, the first slot on equal values. A second card closer than the table's `tie` is a tie; a re-roll call names no tie. `heroTier` is the plain card's win value on the hero, logged as before.
-- `call.ts` `REROLL_TIES`, `rerollMargin`: the call is re-roll when the dealt sets' mean best value is above the best card now by more than 2 tie margins with one re-roll left, 1 with two or more: the last re-roll needs the stronger case. The margin is in the table's units because the tie margin is the noise of a card's value. The box's `Gain` line can so be above zero on a take call.
-- `call.ts` `redealt`: deals the set again REROLL_DEALS times on the game's draw and scores each dealt card as the cards on screen are scored. The seed is the round times SEED_PER_ROUND plus the choice times SEED_PER_CHOICE plus the held ids, so one set gives the same numbers on every run and two sets of a match do not share deals. `chance` is the share of deals whose best card beats the best now.
+- `call.ts` `REROLL_DEALS`: the number of dealt re-rolls behind the re-roll numbers.
+- `call.ts` `callFor`: the rule call supplies the plates (names, reads, notes). The take and the close mark come from the win values (`cardValue`); the re-roll call comes from the pick model (`Fitted`, data/fit-table.json). With no win table, an unread card or an item the table lacks the rule call stands and no plate has model rows (`box` null).
+- `call.ts` `winCall`: the take is the highest win value, the first slot on equal values. A re-roll call names no close card. `heroTier` is the plain card's win value on the hero, logged as before. A plate's `bonus` is the part and bonus net of a card that uses up an owned part, null otherwise.
+- `call.ts` `closeTo`: the runner-up is close when it is within the pair's own standard error, the root of the two cards' squared bootstrap spreads (data/win-se.json), which treats the two as independent. Without that table the win table's `tie` is the margin.
+- `call.ts` `pickGap`: the pick model's utility of the best card of each dealt set, averaged over the dealt sets, less the utility of the best card held. It is the gain a strong player would see in a re-roll, in the pick model's units.
+- `call.ts` `keepValue`: the call is re-roll when `pickGap` is above the keep value of the round and set. The keep values are fitted (`keepValues`, scripts/train/fit-tables.ts) as the value of the choices still to come: 0 on the last set, since nothing follows it; on set 2 the mean gain of a re-roll on set 3; on set 1 the mean of the better of a re-roll on set 2 and that set's own keep value. With two re-rolls left sets 2 and 3 use 0, because a re-roll spent there still leaves one for each later set. No pick table or no keep values: never re-roll.
+- `call.ts` `dealtSets`: deals the set again REROLL_DEALS times on the game's draw. The seed is `Extras.seed` plus the round times SEED_PER_ROUND plus the choice times SEED_PER_CHOICE plus the held ids, so one set gives the same numbers on every run and two sets of a match do not share deals. `npm run named` passes seeds 1 to 10 to see that a call does not hang on one deal.
+- `call.ts` `winOdds`: the win-value numbers of the re-roll box (best now, expected best, chance of a better card). They are shown, not decided on.
 - `call.ts` `shown`: values leave the call at 3 decimals of a logit, the table's own step, so a logged value is the value the call compared.
 
 ## src/draft/core/card-deal.ts
@@ -43,6 +46,13 @@
 - `card-deal.ts` `seeded`: the same seed gives the same numbers in [0, 1), which keeps the re-roll numbers the same on every run.
 - `card-deal.ts` `redraws`: a re-roll deals 3 new cards with each slot's rarity (its tier) and enhanced state kept, leaving out the 3 cards it replaces and the owned items; a deal with an empty slot is left out.
 
+## src/draft/core/card-value.ts
+
+- `card-value.ts` `cardValue`: a card whose item is built from an owned part gives that part up and comes with a bonus item of the part's tier, so its win value is the main item's less the part's plus the bonus's. The part's value is scored as owned (Enhanced when the owned one is).
+- `card-value.ts` `usedPart`: the highest-tier owned item among the card item's components. One part is handled; an item with two owned parts counts the higher one only.
+- `card-value.ts` `bonusPart`: the bonus named on the card when the mod read it and the table knows it; otherwise the average win value of the free draftable items of the part's tier (active ones only when the card marks the bonus as active), since the game deals one of those. An empty bonus read means the card shows no bonus and none is added.
+- `card-value.ts` `se`: the root of the main card's and the part's squared spreads; the bonus adds none.
+
 ## src/draft/core/fit-table.ts
 
 - `fit-table.ts` `Fitted`: fitted by scripts/train/fit.ts on high-elo replay drafts to predict the kept card. Utility is `heroCard[<hero>|<key>] + card[<key>]` plus `w[j] * (x[j] - mean[j]) / sd[j]` per input; the key is `<item id>:1` enhanced, `<item id>:0` plain.
@@ -55,6 +65,7 @@
 - `fit-table.ts` `pairedCardsOf`: the two extra inputs are 0 for a lone card; also null when a card is unread or unscored.
 - `fit-table.ts` `PackedFit`: `card` is a flat list of card number and value; a card number is 2 x (index into ids) + 1 for enhanced, stored as its step from the one before. Values and `w` are ten-thousandths, `mean` and `sd` millionths.
 - `fit-table.ts` `roundFit`: the fit rounds its table to the packed steps before it is scored, so the packed table is the scored one.
+- `fit-table.ts` `keep`: per round, the keep value used on set 1 and on set 2 (set 3 is 0), in ten-thousandths; see `keepValue` in call.ts.
 - `fit-table.ts` `enemy`: the pair terms per enemy hero id and per owned item id, each a list shaped as `card`.
 
 ## src/draft/core/hero-input.ts
@@ -157,15 +168,22 @@
 - `types.ts` `setAt`: the round's set a choice is in, 0 to 2.
 - `types.ts` `tie`: the slot of the second card of a tie, 0 when none or when the call is re-roll.
 
+## src/draft/core/win-se.ts
+
+- `win-se.ts` `PackedSe`: the bootstrap spread of a card's win value, per hero, item and starting round, one character each: character k of ALPHABET stands for `base * ratio^k`, a log scale over the range the spreads cover, so a value is within half a step of `ratio` of the fitted one. `enhanced` holds the spread of each item's Enhanced term the same way.
+- `win-se.ts` `seOfRuns`: the SD over the bootstrap refits of the reach-weighted hero-item plus item-round sum, which is the part of `winScore` that differs between cards; the hero against enemy item term is left out.
+- `win-se.ts` `winSe`: an Enhanced card adds the Enhanced term's spread in quadrature.
+
 ## src/draft/core/win-table.ts
 
 - `win-table.ts` `PackedWin`: fitted by scripts/train/rounds/fit.ts on round wins of public Street Brawl matches. Every list is whole numbers of 1/`step` logit. `hero[<hero id>]` holds one value per entry of `items`: the hero-item term with the duel value times its weight already added. `itemRound` is item by round, five per item; `enhanced` one per item. The player terms, the score-lead control and the hero-by-round terms are not in it: the first two are not about a card, and the third is the same for every card of a set.
 - `win-table.ts` `rank`, `heroVec`, `itemVec`: present when the fit kept the hero against enemy item terms: a vector per hero and per item, `rank` numbers each. An item's value against one enemy hero is minus the dot product of that hero's vector with the item's (the model adds hero vector times enemy item vector to the team whose hero it is, so for the item's owner it counts against). A table without them scores with no enemy term.
 - `win-table.ts` `winScore` `versus`: the enemy term summed over the enemy heroes read on the draft screen and the rounds left; an enemy the table lacks adds 0. It is part of `total`.
-- `win-table.ts` `tie`: the median over hero, item and round of the bootstrap SE of a card's score on Fit; two cards closer than this are not told apart by the data.
+- `win-table.ts` `tie`: the median over hero, item and round of the bootstrap SE of a card's score on Fit. The call uses it as the close margin only when data/win-se.json is missing.
+- `win-table.ts` `reach`: per round, the number of Fit matches that reached it. `reachShares` divides by the count at the current round: the share of matches at this round that go on to each later one.
 - `win-table.ts` `cuts`: the 10th, 30th, 70th and 90th percentile of score per round left over every hero, item and round, so the five signs split the cards as the old signs did.
-- `win-table.ts` `winScore`: a card bought in round r is owned in rounds r to 5, so its score is the per-round term summed over those rounds, unweighted (a match can end after 3 rounds; the later rounds are not discounted). null when the table lacks the hero or the item.
-- `win-table.ts` `winSign`: the score divided by the rounds left, so a round-1 card and a round-5 card are held to the same cuts. The minus is U+2212.
+- `win-table.ts` `winScore`: a card bought in round r is owned in rounds r to 5, so its score is the per-round term summed over those rounds, each weighted by `reachShares` (a match can end after 3 rounds, so a round-4 term counts by the share of matches that get there). `weight` is the sum of the shares. null when the table lacks the hero or the item.
+- `win-table.ts` `winSign`: the score divided by the summed reach shares, so a round-1 card and a round-5 card are held to the same cuts. The minus is U+2212.
 - `win-table.ts` `winLetters`: the item's rank among the hero's items by the plain card's score for the rounds left: S the top 10%, A the next 20%, B 40%, C 20%, D the rest; ties by id. Cached per table, hero and rounds left.
 
 ## src/draft/main.ts

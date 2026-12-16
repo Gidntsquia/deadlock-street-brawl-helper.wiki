@@ -34,7 +34,7 @@
 
 - `calls-proof.ts` `BEFORE`: data/calls-before.json: the calls of the release before this one on every proof set (packed, null where it made none), on the logged drafts (`logged`, and `drafts`: every logged draft line with that release's call, tie and scores, read by rounds/report.ts), and a hash of the proof sets' keys. It was made by running that release's code from a git worktree on the reads `--reads <file>` writes; the proof stops when the hash does not match today's sets.
 - `calls-proof.ts` `proofRows`: every set of the frozen, fresh and New Test matches in a fixed order, re-rolled sets included, because the re-roll agreement needs them.
-- `calls-proof.ts` `logReplay`: replays every draft line of every saved log: no call may be take with the expected best above the best now by more than `rerollMargin`, and a set whose best two scores are closer than the table's tie must be a tie.
+- `calls-proof.ts` `logReplay`: replays every draft line of every saved log: no call may be take with the pick gain above the keep value, and it counts the sets whose runner-up carries the close mark.
 - `calls-proof.ts` `main`: the call is now made from round wins, not from what high-elo players kept, so agreement with those players is a description of the call, not a target. Each check that is not met is printed as reported and not enforced, and the script exits 0.
 
 ## scripts/train/fit-pairs.ts
@@ -53,10 +53,12 @@
 
 ## scripts/train/fit-tables.ts
 
-- `fit-tables.ts` `main`: `npm run qualifying`: fits the recipe on old-window Fit and writes data/fit-table.json with the facts the proof prints (counts, L2, pair scale, tie margin, which table ships). Matches after Dec 10 are never part of Fit, however many the fetch brought.
-- `fit-tables.ts` `fitRecipe`: the one fit both `npm run qualifying` and `npm run loop:score` make. `L2` and `PAIR_SCALE` are no longer picked on the holdout: the agreement loop scores a change to them on 5 folds of Fit, which sees about 0.15 points where the holdout saw 0.3.
-- `fit-tables.ts` `SHIPPED_BEFORE`, `SHIP_SES`: the table shipped before the refit. The refit ships unless its fresh Test Y1 is below that table's by more than 2 paired match-cluster SE; fresh Test alone cannot tell a difference under about 1 point, so a bare "lower" would keep the old table on noise.
-- `fit-tables.ts` `tieMarginOf`: read per bin: of TIE_GRID, the largest margin whose own tenth-wide bin has the top card kept within TIE_SES SE of half the holdout sets; the first when none is. Read over every set under the margin instead, the first bin outside 2 SE would end the search (0.1 on the first refit, where the 0.1 to 0.2 bin was 55.8% of 382 sets and the 0.2 to 0.3 bin 54.9% of 406).
+- `fit-tables.ts` `main`: `npm run qualifying`: fits the pick model on old-window Fit sets as `npm run drafts:read` repaired them and writes data/fit-table.json with its facts (counts, L2, pair scale, tie margin, iterations, keep-set counts). The refit always ships. Matches after Dec 10 are never part of Fit.
+- `fit-tables.ts` `fitRecipe`: the one fit both `npm run qualifying` and `npm run loop:score` make.
+- `fit-tables.ts` `converged`: fits with the iteration cap doubled until L-BFGS stops before the cap, and logs `converged after I iterations, cap C`.
+- `fit-tables.ts` `keepValues`: the keep values of `keepValue` (src/draft/core/call.ts), per round, from the pick gap (`replayGap`) of every Fit set with a re-roll left: set 3's is 0; set 2's is the mean of max(0, gap) over set-3 sets; set 1's is the mean of max(gap, set 2's value) over set-2 sets. The gaps come from the model fitted on the same sets.
+- `fit-tables.ts` `workPart`: the table is written once without keep values so the workers that compute the gaps read the new fit, then again with them.
+- `fit-tables.ts` `tieMarginOf`: read per bin: of TIE_GRID, the largest margin whose own tenth-wide bin has the top card kept within TIE_SES SE of half the holdout sets; the first when none is.
 - `fit-tables.ts` `sharesIn`: one row per margin bin; `sharesUnder` is the same over all sets under the margin. The proof prints both.
 
 ## scripts/train/fit.ts
@@ -82,6 +84,10 @@
 - `loop-stats.ts` `clusterRate`: a share over sets with a bootstrap SE of 200 resamples of whole matches (sets of one match are not independent).
 - `loop-stats.ts` `pairedGain`: the difference per set on the rows both commits scored; pairing is what brings the SE of a Y1 gain from about 0.3 to under 0.1.
 - `loop-stats.ts` `slicesText`: the Capture file `slices.md`, read before each round to pick hypotheses: Y1 by round, tier of the kept card, margin, Enhanced and hero, re-roll agreement by round and by what the player did, each with its set count and its gain over the reference.
+
+## scripts/train/named.ts
+
+- `named.ts`: `npm run named`. data/named-calls.json holds the sets the user named a call on, each with the calls he accepts, and no account id. Each is replayed under every seed of `seeds`; a call passes only when all seeds give an accepted call, and a miss exits 1.
 
 ## scripts/train/proof-stats.ts
 
@@ -149,8 +155,15 @@
 - `read-match.ts` `rankMatches`: most qualifying players first, the higher match id on a tie.
 - `read-match.ts` `boundedOrder`: each match's qualifying count lies between its players marked by win rate (lo) and all with 10 or more earlier games (hi). Reading from the highest hi down stops once the n-th best count is over the next hi, so the rest need no badge.
 
+## scripts/train/replays/repair.ts
+
+- `repair.ts`: a replay's option slot can hold the id of the bonus item a card comes with, or of the owned part it uses, in place of the main item; such a set looked like three cards of unlike tiers. Rule 1: a slot whose id is a component of an item the player bought inside the set's window becomes that item (`fix: bought`). Rule 2, on credited sets: a slot whose tier is under the round's set tier and whose id is a part of exactly one item of that tier the player bought becomes it (`fix: part`). A slot holding 0 is filled from a buy of the set tier within 3 s of the set's close (`fix: filled`). A set still holding a 0 or tiers more than one apart is marked `bad` and kept in the file, so the re-roll counts of the sets after it stay right; `rowsOf` leaves it out.
+- `repair.ts` `repairLow`: the bonus id a slot held is kept in the set's `bonus` (one entry a slot, 0 where none), because the player saw that bonus on the card; `sets.ts` `readsOf` gives it to the call as the card's named bonus, so the card is valued with that item and not the tier's average.
+- `repair.ts` `setTiers`: the tiers a round's sets deal, from data/draw-rules.json; a set whose tier is under its round's rule is dropped with the `bad` ones.
+
 ## scripts/train/replays/rebuild.ts
 
+- `rebuild.ts` `main`: rebuilds drafts, drafts-fresh and drafts-new from their caches and prints how many sets each repair rule fixed or dropped.
 - `rebuild.ts` `WANT`: a cap on the matches read; unset means as far as the fetch got, and a cache without read.json reads 500.
 - `rebuild.ts` `earlierFrom`: the kept form is the count below the window followed by the ids inside it.
 - `rebuild.ts` `ReadResult`: `missing` names cache files the rebuild needed and did not find, in which case nothing is written; `passed` counts matches with no metadata items or a demo that is not ok.
@@ -184,7 +197,9 @@
 - `fit.ts` `tryRank`: the rank-8 hero against enemy item terms are kept only when Tune log-loss falls by more than 2 paired SE (match-clustered). When kept, the ranked fit is the shipped one: its vectors go into the table (`vecsOf`) and the bootstrap refits it; the facts record the gain either way.
 - `fit.ts` `main`: `--bootstrap-only` reads the vectors and `fit-state.json` of an earlier run and redoes only the bootstrap and the table, since the fits before it take about an hour.
 - `fit.ts` `cardScores`: the score of every hero, plain item and round with no enemy read; the tie margin and the sign cuts are taken over these.
-- `fit.ts` `work`: the tie margin's bootstrap: 24 refits on Poisson match weights, 60 iterations from the shipped fit, in worker processes; `spreadOf` is the SD of each card score over them and the tie margin its median.
+- `fit.ts` `work`: the bootstrap: 24 refits on Poisson match weights, 60 iterations from the shipped fit, in worker processes, each written to build/train/rounds/boot/ so a restart skips the ones done. The first 6 seeds go on to 240 iterations.
+- `fit.ts` `spreadOf`, `LONG_MOVE`: the SD of each card score over the refits. On the 6 long seeds the median spread at 240 iterations is compared with the one at 60; more than 10% apart and the 240-iteration spreads ship, else the 60-iteration spreads of all 24 seeds. data/win-se.json is the result (`packSe`), and the table's `tie` its median.
+- `fit.ts` `reachOf`: per round, the Fit matches that reached it; it ships in the table and weights `winScore`.
 - `fit.ts` `termsOf`: folds the duel weight into the hero-item and Enhanced terms; the Enhanced duel gain is the average over heroes, since the table has one Enhanced value per item.
 - `fit.ts` `packed`: tries steps of 1/1000, 1/500, 1/250 and 1/100 logit and keeps the finest that fits 40,000 bytes.
 - `stats.ts` `pairedGap`: mean per-round loss difference with an SE over matches.
@@ -198,7 +213,8 @@
 
 - `sets.ts` `SetRow`: `p` is the player's index in the match's player list; `rerolls` is as the set opened; `min` is game time in minutes, which the mod does not read.
 - `sets.ts` `tokensOf`: the tokens the build-fit model was trained on: ability points as -(bar * 3 + tier), draftable items bought plain.
-- `sets.ts` `rowsOf`: re-rolls left is the round's allowance less the sets marked rerolled before it in the round; owned items are draftable items bought before the set's first tick in game time and not sold by then.
+- `sets.ts` `gameFactsOf`: also the shop facts the repair reads (tiers, components, the set tiers of each round).
+- `sets.ts` `rowsOf`: leaves out sets the repair marked `bad`; re-rolls left is the round's allowance less the sets marked rerolled before it in the round; owned items are draftable items bought before the set's first tick in game time and not sold by then.
 - `sets.ts` `cardKey`: `<id>:1` enhanced, `<id>:0` plain.
 - `sets.ts` `rng`: seeded so the SEs and the random scorer's Y2 are the same on every run.
 - `sets.ts` `windowsOf`, `fitOf`: Fit is the old window's matches from PATCH on and below FIRST_TEST. Every match after the old and fresh windows is New Test, however many arrive; they wait for a later refit. Frozen and fresh Test matches are never fitted on.

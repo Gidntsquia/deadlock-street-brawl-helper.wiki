@@ -4,7 +4,7 @@ These are my notes on what a mod's script can see in Deadlock's HUD. They're fro
 
 ## What 0.5.14 does with these
 
-It uses them to rate your cards, highlight the pick, tell you when to re-roll (with scores that match the cards, new in 0.5.14) and mark your ability points. [Mod How It Works](Mod-How-It-Works) goes through it.
+It uses them to rate your cards, highlight the pick, tell you when to re-roll and mark your ability points. [Mod How It Works](Mod-How-It-Works) goes through it.
 
 ## Reads that work
 

@@ -20,11 +20,11 @@ If you've never used a mod before, the game also needs to be told to look in `ad
 
 Start Deadlock and look for `SB helper <version> loaded` in the top left of the menu. Then play a Street Brawl match. The ratings show up on your first item pick.
 
-## What you get in 0.5.14
+## What you get in 0.5.18
 
 - A letter and a sign above each card, with the one to take highlighted.
-- A breakdown of the score when you hover them.
-- A gold RE-ROLL THIS SET label when you should re-roll. Hovering it compares your best card to what you can expect from a re-roll, using the same scores as the cards (new in 0.5.14).
+- A breakdown of the win value when you hover them.
+- A gold RE-ROLL THIS SET label when you should re-roll. Hovering it compares your best card to what you can expect from a re-roll. Since 0.5.18 the call follows what strong players kept and re-rolled.
 - Marks on the ability points to buy each round.
 
 [Mod How It Works](Mod-How-It-Works) explains these more.

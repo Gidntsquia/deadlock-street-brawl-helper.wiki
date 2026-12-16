@@ -1,14 +1,14 @@
 # Mod How It Works
 
-The mod is made of files for Panorama, which is the game's UI system, packed into one vpk. It adds to the Street Brawl item pick screen. A script there reads the cards off the HUD, scores them and draws the ratings. Nothing runs outside the game. This page is for version 0.5.14.
+The mod is made of files for Panorama, which is the game's UI system, packed into one vpk. It adds to the Street Brawl item pick screen. A script there reads the cards off the HUD, scores them and draws the ratings. Nothing runs outside the game. This page is for version 0.5.18.
 
-## What 0.5.14 does
+## What 0.5.18 does
 
-- Puts a letter and a sign above each card and highlights the one to take.
-- Breaks down a card's score when you hover it.
-- Shows a gold `RE-ROLL THIS SET` label when you should re-roll. Its hover box uses the same scores as the cards (new in 0.5.14).
-- Marks the ability points to buy, in the order high-elo players on your hero usually buy them.
-- Suggests what to imbue, and counts bonus items in the score.
+- Puts a letter and a sign above each card and highlights the one to take. The one to take is the card with the highest win value.
+- Breaks down a card's win value when you hover it, including what a card costs you when it uses up an item you own.
+- Shows a gold `RE-ROLL THIS SET` label when you should re-roll. That call now comes from what strong players kept and re-rolled (new in 0.5.18).
+- Marks the ability points to buy, in the order that wins the most rounds on your hero.
+- Suggests what to imbue.
 
 ## What it reads
 
@@ -45,14 +45,14 @@ The vpk is 7.5 MB (2.6 MB zipped). Nothing is added to a card and no listener si
 ## One draft, step by step
 
 1. The script checks 4 times a second whether the item pick screen is open. Once it is and the cards start showing, it reads your hero, the enemies, the cards, the round and your items.
-2. `callFor` in `src/draft/core.ts` turns the card names into items and scores them two ways. The rule score uses match data like win rate and pick rate, your items, the enemy team and a model of your build ([Street Brawl Advisor](Street-Brawl-Advisor) explains it). The model score comes from a table fitted to what high-elo players picked. The model score ranks the cards, and the rule score decides on re-rolls.
-3. Each card's rating fades in as the card flips. The one to take glows in its category's color (orange for weapon, green for vitality, purple for spirit) and the others dim. If second place is within 0.10 of first and there's no re-roll call, both are marked and their hover boxes say `Close call with` the other one.
-4. If you should re-roll and have one left, you get the gold label and a gold frame on the re-roll button.
+2. `callFor` in `src/draft/core/call.ts` turns the card names into items and gives each card a win value. That's how much the card raises your chance to win a round, added up over this round and the ones still to come. It comes from a table fitted to round results of public Street Brawl matches, and it counts your hero, the item, the round, whether the card is enhanced and the enemy heroes.
+3. Each card's rating fades in as the card flips. The one to take glows in its category's color (orange for weapon, green for vitality, purple for spirit) and the others dim. If second place is closer to first than the data can tell apart, both are marked and their hover boxes say `Close call with` the other one.
+4. If you should re-roll and have one left, you get the gold label and a gold frame on the re-roll button. A second table decides that. It's fitted to what high-elo players kept, and [the re-roll section](#the-re-roll) explains it.
 5. The script writes a `SBH draft` line to `console.log` with everything it read and decided.
 
 ## The plate
 
-The letter says how good the item is for your hero compared to your hero's other items. It's the same every match, and an enhanced card gets the same letter as the normal item.
+The letter says how good the item is for your hero compared to your hero's other items at this round. An enhanced card gets the same letter as the normal item.
 
 | Letter | Place among your hero's items |
 | --- | --- |
@@ -61,52 +61,52 @@ The letter says how good the item is for your hero compared to your hero's other
 | `B` | next 40% |
 | `C` | next 20% |
 | `D` | last 10% |
-| `-` | the high-elo data does not hold the item |
-| `?` | the card was not matched, or no model |
+| `?` | the card was not matched, or the table does not hold the item |
 
-The sign is how good the card is in this particular draft, based on its model score.
+The sign is how good the card is in this draft. It's the card's win value for each round left, set against where every hero's cards fall in the table.
 
-| Sign | Model score |
+| Sign | Win value a round |
 | --- | --- |
-| `−` | under -1.5 |
-| `~` | -1.5 to under 0 |
-| `+` | 0 to under 1 |
-| `++` | 1 to under 2.5 |
-| `+++` | 2.5 or more |
-| `?` | no model score |
+| `−` | the lowest 10% |
+| `~` | the next 20% |
+| `+` | the middle 40% |
+| `++` | the next 20% |
+| `+++` | the top 10% |
+| `?` | no win value |
 
 ## The card's hover box
 
-There are always three rows, and they add up to the model score.
+The numbers are in logits of round-win chance, at 2 decimals. Near an even round, 0.10 is about 2.5 points of win chance.
 
 | Row | What's in it |
 | --- | --- |
-| `Base item value` | the item on your hero, the round and the card's cost |
-| `Context` | your build, the items you own and the enemy team |
-| `Extra` | enhanced and bonus items (`0.00` on a normal card) |
+| `Win value` | the card's total, the number the pick goes by |
+| `On this hero` | how the item does on your hero in particular |
+| `Rounds left` | how the item does on any hero in this round and the later ones, plus the enhanced part and the enemy heroes |
+| `Uses up` | only on a card built from an item you own: the value of the item you lose |
+| `Bonus` | only on such a card: the value of the free item you get back, the named one when the game shows it and the average free item of that tier when it doesn't |
 
-About 14% of the time the card to take has a lower letter than one next to it. `Context` and `Extra` are where it made up the difference.
+Later rounds count less the fewer matches get that far, so the `Rounds left` row is weighted by how many matches at your round reach each later round.
 
 ## The re-roll
 
 The mod uses the game's own rules for what cards can show up. `npm run extract` pulls them from your game files into `data/draw-rules.json`, including how likely rare and enhanced cards are, how often each item shows up and how much enemy heroes pull in their counters. A re-roll gives you three new cards with the same rarity and enhanced slots, and it won't give you the ones you're replacing or items you own.
 
-Whether to re-roll is decided by the model score, the same one that's on the cards. The mod calls it when the expected best card after a re-roll beats the best card now by more than a small margin. The margin is 0.25 when it's your last re-roll and 0.05 when you have two, because high-elo players hold on to their last one. Since 0.5.16 a small `Gain` above zero can still be a take.
+Whether to re-roll is decided by a second table, fitted to what high-elo players kept from the sets they were dealt. The mod deals 600 pretend re-rolls and works out how much better the best card of a fresh set would be than your best card now, on that table's scale. That's the pick gain. It calls a re-roll when the pick gain is above the keep value, which is how much those players' own choices say a re-roll is worth holding on to at that round and set. On the third set there's nothing left to save it for, so the keep value is 0. With two re-rolls it's 0 on the second set too.
 
-The hover box on the `RE-ROLL THIS SET` label has six lines.
+The hover box on the `RE-ROLL THIS SET` label has seven lines.
 
 | Line | What it is |
 | --- | --- |
-| `Model score, as on the cards` | the heading, a reminder that the next three lines use the same scores as the cards |
-| `Best card now` | the score of the card to take (its three rows added up) |
-| `Expected best after a re-roll` | the mod deals 600 pretend re-rolls and averages the best score from each |
+| `Win value, as on the cards` | the heading, a reminder that the next three lines use the same numbers as the cards |
+| `Best card now` | the win value of the card to take |
+| `Expected best after a re-roll` | the average best win value over the 600 pretend re-rolls |
 | `Gain` | expected best minus best now, so it can be negative |
-| `Keeping it for later sets` | how much saving the re-roll is worth, in rule score points |
-| `Better card: n%` | how often a re-roll brings a better card by the rule score |
+| `Better card: n%` | how often a re-roll brings a card with a higher win value |
+| `Strong players' pick gain` | the pick gain described above |
+| `Re-roll when that is above` | the keep value for this round and set |
 
-Before 0.5.14 the first three numbers came from the rule score, so `Best card now` didn't match any of the cards. That's fixed now, and the picks are the same as in 0.5.13.
-
-The same set of cards always gives the same numbers. If there's no model table, the box only shows the rule's gain, the value of keeping the re-roll and the chance.
+The same set of cards always gives the same numbers. If the mod has no pick table it never calls a re-roll, and the box stops after `Better card`. If it has no win table, or it can't read a card, it falls back to the older rule score for the pick.
 
 ## Ability points
 

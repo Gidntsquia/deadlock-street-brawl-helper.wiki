@@ -138,6 +138,10 @@
 
 - `tells.ts` `hits`: counts comments only; unused exports and files are knip's (`npm run unused`, knip.json) and repeated blocks jscpd's (`npm run duplicates`, .jscpd.json, 70 tokens), all three inside `npm run check`.
 
+## scripts/check/constants.ts
+
+- `constants.ts`: `npm run constants`. Walks the TypeScript syntax tree of the call's files (call.ts, card-value.ts, win-table.ts, win-se.ts, card-deal.ts) and lists every numeric literal other than 0 and 1 under the name of the declaration that holds it. Each must have an entry in data/constant-sources.json with one of five sources: data count, derivation, game rule, display only, computing limit. A number with no entry, an entry with another source, or an entry for a number no longer in the code exits 1, so a hand-set threshold cannot enter the call unseen.
+
 ## scripts/paths.ts
 
 - `paths.ts` `GAME`: Deadlock's install folder as WSL sees it; override with DEADLOCK_DIR.
@@ -153,6 +157,10 @@
 - `analyse.ts` `DIAG_KINDS`: the line kinds REPORT.md prints whole under Diagnostics: what one match says about hover, pips, card timing and script cost.
 - `analyse.ts` `imbueRow`: made on first sight of an item on a hero; later lines of the same item only mark the picker.
 - `analyse.ts` `takeDraft`: a first draft past round 1 or choice 1 means the script started mid-match after a game restart, so the earlier lines are only in the watcher's copy.
+
+## scripts/report/boxes-html.ts
+
+- `boxes-html.ts`: the page style, plate and hover-box HTML that boxes-page.ts and loop-end.ts share.
 
 ## scripts/report/boxes-page.ts
 
@@ -186,6 +194,12 @@
 - `high-elo.ts` `highEloScreens`: reads data/yardstick.json as npm run yardstick:full wrote it; the first screen is the title screen and the Ability order screen comes last when the orders file is there. No account id is read or printed.
 - `high-elo.ts` `screensMd`: the title line is `# High-elo drafts`, the date and the title; each other screen is a heading one level lower, and REPORT.md's section sits one level lower again.
 
+## scripts/report/judged-drafts.ts
+
+- `judged-drafts.ts`: the capture of the judged loop. Writes one text file per draft for judges that see no game: every card's name, Enhanced, tier, cost, slot, hover-box lines and the share of Fit sets in which strong players kept it (on the hero and on any hero, with counts), then the call, the margin over the runner-up, the re-roll numbers and what the player did.
+- `judged-drafts.ts` `PAGE_LOGGED`, `PAGE_SETS`: the ten drafts of the page the user rejected (report/examples-0517), in its order, so `Example 7` and `Example 9` in his words are files example-07 and example-09. The tenth is a replay set the repair now drops (tiers 4, 2, 5); it is read with the mark lifted and its source line says so.
+- `judged-drafts.ts` `draftLists`: `fresh(from)` is 10 Infernus logged choices and 10 Kelvin sets of drafts-new.jsonl.gz from `from` on, in log order and in a seed-1 shuffle, the page's ten left out. The capture writes `fresh(0)` into `fresh/`; loop-end.ts shows `fresh(10)`, which no judge is given.
+
 ## scripts/report/log-watch.ts
 
 - `log-watch.ts` `keeps`: a kept line is a mod line or any Panorama script line.
@@ -197,6 +211,11 @@
 
 - `log.ts` `LogValue`: which fields are present depends on the line's kind, and only those the scripts read are named; `ability` is a bar number on an ability line and an ability name on an imbue line.
 - `log.ts` `Line`: `at` is the clock text (`12/07 11:27:01`), '' when the line has none; `value` is null when the JSON did not parse or a chunk is missing.
+
+## scripts/report/loop-end.ts
+
+- `loop-end.ts`: `npm run loop:end`. Writes report/loop-end-0518.md: the named-call score and each call's line, then the judged loop's rows of plans/loop/results.tsv by round (kept or reverted) and plans/loop/faults.md. When every named call passes it also writes report/fresh-0518/index.html: the next 20 fresh drafts with plates and hover boxes, those whose call differs from 0.5.17 first and marked; with a miss no page is written.
+- `loop-end.ts` `BEFORE`: data/fresh-calls-before.json, 0.5.17's call on those 20 sets, made once from a checkout of the 0.5.17 commit and matched by hero, round, set, re-rolls and card names.
 
 ## scripts/report/main.ts
 
@@ -241,6 +260,7 @@
 
 ## scripts/report/replay.ts
 
+- `replay.ts` `replayCall`: `over` replaces any of the packed tables or sets the deal seed. `replayGap` is the pick gap alone, for the keep-value fit.
 - `replay.ts` `AppCall`: scores are at 2 decimals, null for an unread card.
 - `replay.ts` `loadCommittedOnly`: loads from committed files with no extracted game files; the class table stays empty, which no call reads.
 - `replay.ts` `ImbueLookup`: matches and wins come from data/imbue.json; [] when there are none.

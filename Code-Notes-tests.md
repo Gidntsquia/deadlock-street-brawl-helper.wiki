@@ -117,3 +117,9 @@
 
 - `scoring.test.ts` `popularity that neither wins nor the kit back`: checked at weight 0.2, a tenth at the old weight of a half.
 - `scoring.test.ts` `a win rate is pulled toward its prior`: 3000 matches against a prior of 500 shrink 6 points to a little over 5, at 10 score points per point of win rate.
+
+## Call, close mark and repair tests
+
+- `call.test.ts`: the re-roll test replaces the keep values with a very high and a very low table to see the call flip on the same set, then checks the shipped values against the logged gap. The two-re-roll test reads `keepValue` on sets 2 and 3. The close-mark test gives two cards spreads wider and narrower than their gap. The part test owns a component of an offered item and checks main less part plus bonus.
+- `repair.test.ts`: a set whose option slot holds a bonus id gets the bought main item back; a set with a zero slot or tiers two apart is marked `bad`.
+
