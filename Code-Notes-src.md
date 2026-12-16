@@ -92,7 +92,7 @@
 
 ## src/draft/core/plate-text.ts
 
-- `plate-text.ts` `modelRows`: the box's three rows in hundredths of a logit: `Win value` is the card's score, `On this hero` the hero-item term over the rounds left, `Rounds left` the rest of the score over the same rounds (the item's round terms, the Enhanced term and, when the table has them, the term against the enemy heroes), written as the score less the hero row so the box adds up after rounding. Nothing in the box is a count or rate of other players.
+- `plate-text.ts` `modelRows`: the box's three rows in hundredths of a logit: `Win value` is the card's score, `On this hero` the hero-item term over the rounds left, `Rounds left` the rest of the score over the same rounds (the item's round terms, the Enhanced term and, when the table has them, the term against the enemy heroes), written as the score less the hero row so the box adds up after rounding. Both rows are rounded from the value at 3 decimals (`shown`), the same value the re-roll box's `Best card now` is rounded from, so the two never differ by a hundredth. Nothing in the box is a count or rate of other players.
 - `plate-text.ts` `plateCells`: a plate shows its sign and, on an Enhanced card, the word; an unscored card shows `?`.
 - `plate-text.ts` `tipLines`: a plate with a box shows the box alone; without one (the rule call stands) the close-call and re-roll notes go above the rule rows, other notes below.
 - `plate-text.ts` `points`: the minus is U+2212, the character the app's `formatSigned` writes.
