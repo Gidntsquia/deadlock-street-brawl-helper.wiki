@@ -26,7 +26,8 @@
 
 - `call.ts` `REROLL_DEALS`: the number of dealt re-rolls behind the re-roll box's expected best.
 - `call.ts` `TIE_MARGIN`: two cards are a tie when the fitted utilities of the best two differ by less than this. It is the widest tenth-wide margin bin of the Fit holdout in which the top card was kept within 2 SE of half the time (`tieMarginOf`, scripts/train/fit-tables.ts); `npm run calls:proof` stops when it differs from the table file's `facts.tie`.
-- `call.ts` `fittedCall`: the rule call's rows stay; the order, the tie and the re-roll call come from the fitted utilities. The call is re-roll when a re-roll is left and the dealt sets' mean best score is above the best card now, and a re-roll call names no tie.
+- `call.ts` `fittedCall`: the rule call's rows stay; the order, the tie and the re-roll call come from the fitted utilities. The call is re-roll when a re-roll is left and the dealt sets' mean best score is above the best card now by more than `rerollMargin`, and a re-roll call names no tie.
+- `call.ts` `REROLL_MARGINS`, `rerollMargin`: 0.25 with one re-roll left, 0.05 with two or more. With no margin the call was re-roll on 25.8% of 1,000 Fit sets where high-elo players re-rolled 20.5%; a flat 0.15 raised agreement with what they did by 1.9 points (SE 0.7) and the split by re-rolls left by 1.5 more (SE 0.5), with re-roll called on 17.0% (`report/agreement-loop.md`). The box's `Gain` line can so be above zero on a take call.
 - `call.ts` `redealt`: deals the set again REROLL_DEALS times on the game's draw and scores each dealt set as a set of its own with one re-roll fewer, since two inputs depend on the whole set. The seed is the round times SEED_PER_ROUND plus the choice times SEED_PER_CHOICE, so one set gives the same numbers on every run and two sets of a match do not share deals. `chance` is the share of deals whose best card beats the best now.
 - `call.ts` `callFor`: with no fitted table, an unread card or an unscored card the rule call stands and no plate has model rows (`box` null).
 
@@ -308,3 +309,5 @@
 ## src/shared/panel_walk.js
 
 - `panel_walk.js` `top`: the names and imbue scripts are plain scripts with no imports; the build bundles this file into each with esbuild, so the panel walk has one copy.
+
+- `fit-table.ts` `pairedCardsOf`: after the two inputs against the best other card come the set of the round (2 or 3) times the card's tier, and the count of owned Enhanced items times the card's tier and times whether the card is Enhanced. A value that is the same for every card of a set cannot move a choice among them, so each is multiplied by something of the card. They are appended last so a table fitted without them still scores (`utility` reads only as many inputs as the table has weights).

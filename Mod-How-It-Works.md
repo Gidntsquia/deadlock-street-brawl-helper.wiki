@@ -91,7 +91,7 @@ About 14% of the time the card to take has a lower letter than one next to it. `
 
 The mod uses the game's own rules for what cards can show up. `npm run extract` pulls them from your game files into `data/draw-rules.json`, including how likely rare and enhanced cards are, how often each item shows up and how much enemy heroes pull in their counters. A re-roll gives you three new cards with the same rarity and enhanced slots, and it won't give you the ones you're replacing or items you own.
 
-Whether to re-roll is decided by the rule score. The mod calls it when more than half of the possible outcomes give you a better card, and the gain is worth more than saving the re-roll for later in the round.
+Whether to re-roll is decided by the model score, the same one that's on the cards. The mod calls it when the expected best card after a re-roll beats the best card now by more than a small margin. The margin is 0.25 when it's your last re-roll and 0.05 when you have two, because high-elo players hold on to their last one. Since 0.5.16 a small `Gain` above zero can still be a take.
 
 The hover box on the `RE-ROLL THIS SET` label has six lines.
 
@@ -104,7 +104,7 @@ The hover box on the `RE-ROLL THIS SET` label has six lines.
 | `Keeping it for later sets` | how much saving the re-roll is worth, in rule score points |
 | `Better card: n%` | how often a re-roll brings a better card by the rule score |
 
-Before 0.5.14 the first three numbers came from the rule score, so `Best card now` didn't match any of the cards. That's fixed now, and the picks are the same as in 0.5.13. One catch is that the label comes from the rule score while these numbers come from the model score, so sometimes `Gain` is tiny or negative even though it says to re-roll.
+Before 0.5.14 the first three numbers came from the rule score, so `Best card now` didn't match any of the cards. That's fixed now, and the picks are the same as in 0.5.13.
 
 The same set of cards always gives the same numbers. If there's no model table, the box only shows the rule's gain, the value of keeping the re-roll and the chance.
 
