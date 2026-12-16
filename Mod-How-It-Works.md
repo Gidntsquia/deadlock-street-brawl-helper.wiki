@@ -92,7 +92,7 @@ Later rounds count less the fewer matches get that far, so the `Rounds left` row
 
 The mod uses the game's own rules for what cards can show up. `npm run extract` pulls them from your game files into `data/draw-rules.json`, including how likely rare and enhanced cards are, how often each item shows up and how much enemy heroes pull in their counters. A re-roll gives you three new cards with the same rarity and enhanced slots, and it won't give you the ones you're replacing or items you own.
 
-Whether to re-roll is decided by a second table, fitted to what high-elo players kept from the sets they were dealt. The mod deals 600 pretend re-rolls and works out how much better the best card of a fresh set would be than your best card now, on that table's scale. That's the pick gain. It calls a re-roll when the pick gain is above the keep value, which is how much those players' own choices say a re-roll is worth holding on to at that round and set. On the third set there's nothing left to save it for, so the keep value is 0. With two re-rolls it's 0 on the second set too.
+Whether to re-roll is decided by a second table, fitted to what high-elo players kept from the sets they were dealt. The mod deals 600 pretend re-rolls and works out how much better the best card of a fresh set would be than your best card now, on that table's scale. That's the pick gain. It calls a re-roll when the pick gain is above the keep value, which is how much those players' own choices say a re-roll is worth holding on to at that round and set. On the third set there's nothing left to save it for, so the keep value is 0. With two re-rolls it's 0 on the second set too. One exception: if your best card is already marked `++` or `+++`, the mod never tells you to re-roll it away, even when the pick gain is above the keep value.
 
 The hover box on the `RE-ROLL THIS SET` label has seven lines.
 
@@ -106,7 +106,7 @@ The hover box on the `RE-ROLL THIS SET` label has seven lines.
 | `Strong players' pick gain` | the pick gain described above |
 | `Re-roll when that is above` | the keep value for this round and set |
 
-The same set of cards always gives the same numbers. If the mod has no pick table it never calls a re-roll, and the box stops after `Better card`. If it has no win table, or it can't read a card, it falls back to the older rule score for the pick.
+The same set of cards always gives the same numbers. If the mod has no pick table it never calls a re-roll, and the box stops after `Better card`. If it can't read one card, it picks the better of the two it did read. If it has no win table, or it can read only one card, it falls back to the older rule score for the pick.
 
 ## Ability points
 
@@ -120,7 +120,7 @@ I checked this against 31,611 later matches. Players bought exactly the marked p
 - Imbue items show `Imbue: <n> <ability>`, which is the ability that item wins the most on for your hero. It's also highlighted in the ability picker.
 - Some cards use up an item you own and give you another one, shown as a small picture. The mod opens that picture's tooltip behind the scenes to get the name. Until then it uses the average of what it could be.
 - If it can't tell what hero you're on, it says `Hero not read` and shows no ratings.
-- If it can't match a card to an item, that card gets a grey `?` and it won't call a re-roll.
+- If it can't match a card to an item, that card gets a grey `?`, the pick is made between the other two, and it won't call a re-roll.
 
 ## How owned items are named
 

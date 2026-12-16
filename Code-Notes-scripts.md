@@ -197,7 +197,7 @@
 ## scripts/report/judged-drafts.ts
 
 - `judged-drafts.ts`: the capture of the judged loop. Writes one text file per draft for judges that see no game: every card's name, Enhanced, tier, cost, slot, hover-box lines and the share of Fit sets in which strong players kept it (on the hero and on any hero, with counts), then the call, the margin over the runner-up, the re-roll numbers and what the player did.
-- `judged-drafts.ts` `PAGE_LOGGED`, `PAGE_SETS`: the ten drafts of the page the user rejected (report/examples-0517), in its order, so `Example 7` and `Example 9` in his words are files example-07 and example-09. The tenth is a replay set the repair now drops (tiers 4, 2, 5); it is read with the mark lifted and its source line says so.
+- `judged-drafts.ts` `PAGE_LOGGED`, `PAGE_SETS`: the ten drafts of the page the user rejected (report/examples-0517), in its order, so `Example 7` and `Example 9` in his words are files example-07 and example-09. The tenth is a replay set the repair now drops (tiers 4, 2, 5): the replay holds a bonus item's id in one slot and the main item cannot be told. It is read with the mark lifted, the slot more than one tier (`TIER_SPREAD_MAX`) under the set's top is shown as a card not read, and the call is the one the mod makes with an unread card.
 - `judged-drafts.ts` `draftLists`: `fresh(from)` is 10 Infernus logged choices and 10 Kelvin sets of drafts-new.jsonl.gz from `from` on, in log order and in a seed-1 shuffle, the page's ten left out. The capture writes `fresh(0)` into `fresh/`; loop-end.ts shows `fresh(10)`, which no judge is given.
 
 ## scripts/report/log-watch.ts

@@ -25,7 +25,9 @@
 ## src/draft/core/call.ts
 
 - `call.ts` `REROLL_DEALS`: the number of dealt re-rolls behind the re-roll numbers.
-- `call.ts` `callFor`: the rule call supplies the plates (names, reads, notes). The take and the close mark come from the win values (`cardValue`); the re-roll call comes from the pick model (`Fitted`, data/fit-table.json). With no win table, an unread card or an item the table lacks the rule call stands and no plate has model rows (`box` null).
+- `call.ts` `callFor`: the rule call supplies the plates (names, reads, notes). The take and the close mark come from the win values (`cardValue`); the re-roll call comes from the pick model (`Fitted`, data/fit-table.json). With no win table, or fewer than two read cards (`PAIR`), the rule call stands and no plate has model rows (`box` null).
+- `call.ts` `readCall`: with one card unread, or one the win table lacks, the take is the better of the two read cards by win value; that plate keeps its rule plate (`?`, no box) and no re-roll is called, since the pick gap needs the whole set. The judged loop asked for this: a set with a strong card on offer got no call at all because one slot could not be read.
+- `call.ts` `winCall`, `GOOD_SIGNS` (win-table.ts): a set whose best card has the sign `++` or `+++` is never re-rolled, whatever the pick gap. The judged loop asked for this: on set 3 the keep value is 0, so any positive pick gap re-rolled away a card the plate itself marked good. The re-roll box still prints the pick gain and the keep value.
 - `call.ts` `winCall`: the take is the highest win value, the first slot on equal values. A re-roll call names no close card. `heroTier` is the plain card's win value on the hero, logged as before. A plate's `bonus` is the part and bonus net of a card that uses up an owned part, null otherwise.
 - `call.ts` `closeTo`: the runner-up is close when it is within the pair's own standard error, the root of the two cards' squared bootstrap spreads (data/win-se.json), which treats the two as independent. Without that table the win table's `tie` is the margin.
 - `call.ts` `pickGap`: the pick model's utility of the best card of each dealt set, averaged over the dealt sets, less the utility of the best card held. It is the gain a strong player would see in a re-roll, in the pick model's units.
@@ -61,6 +63,7 @@
 - `fit-table.ts` `FIT_INPUTS`: counts the context inputs: the rule rows (ROW_KEYS), tier by round, tier by re-rolls left, and owned items in the card's category.
 - `fit-table.ts` `PAIRED_FIT_INPUTS`: a table with pair terms reads two more inputs: the card's tier and its rule score, each minus the best among the other offered cards.
 - `fit-table.ts` `ItemInfo`: the category is weapon, vitality or spirit.
+- `fit-table.ts` `FIT_TERM_STEP`: the pick table's card, hero and pair terms are packed at 2 decimals, the rest at `FIT_STEP`. At 4 decimals the vpk was 20,004 bytes over its cap; at 2 the calls of the 30 capture drafts and the named calls are the same and the pick gain moves by at most 0.01. The keep values were computed from the 4-decimal fit.
 - `fit-table.ts` `cardsOf`: null when a card is unread or the rule could not score it.
 - `fit-table.ts` `pairedCardsOf`: the two extra inputs are 0 for a lone card; also null when a card is unread or unscored.
 - `fit-table.ts` `PackedFit`: `card` is a flat list of card number and value; a card number is 2 x (index into ids) + 1 for enhanced, stored as its step from the one before. Values and `w` are ten-thousandths, `mean` and `sd` millionths.
