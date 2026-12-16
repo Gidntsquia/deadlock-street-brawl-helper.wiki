@@ -6,7 +6,7 @@ The mod is made of files for Panorama, which is the game's UI system, packed int
 
 - Puts a letter and a sign above each card and highlights the one to take. The one to take is the card with the highest win value.
 - Breaks down a card's win value when you hover it, including what a card costs you when it uses up an item you own.
-- Shows a gold `RE-ROLL THIS SET` label when you should re-roll. That call now comes from what strong players kept and re-rolled (new in 0.5.18).
+- Shows a gold `RE-ROLL THIS SET` label when you should re-roll. That call comes from what strong players kept and re-rolled. Since 0.5.20 a set with no card marked `++` or `+++` is re-rolled whenever a fresh set is likely to bring a card those players keep more.
 - Marks the ability points to buy, in the order that wins the most rounds on your hero.
 - Suggests what to imbue.
 
@@ -92,7 +92,7 @@ Later rounds count less the fewer matches get that far, so the `Rounds left` row
 
 The mod uses the game's own rules for what cards can show up. `npm run extract` pulls them from your game files into `data/draw-rules.json`, including how likely rare and enhanced cards are, how often each item shows up and how much enemy heroes pull in their counters. A re-roll gives you three new cards with the same rarity and enhanced slots, and it won't give you the ones you're replacing or items you own.
 
-Whether to re-roll is decided by a second table, fitted to what high-elo players kept from the sets they were dealt. The mod deals 600 pretend re-rolls and works out how much better the best card of a fresh set would be than your best card now, on that table's scale. That's the pick gain. It calls a re-roll when the pick gain is above the keep value, which is how much those players' own choices say a re-roll is worth holding on to at that round and set. On the third set there's nothing left to save it for, so the keep value is 0. With two re-rolls it's 0 on the second set too. One exception: if your best card is already marked `++` or `+++`, the mod never tells you to re-roll it away, even when the pick gain is above the keep value.
+Whether to re-roll is decided by a second table, fitted to what high-elo players kept from the sets they were dealt. The mod deals 600 pretend re-rolls and works out how much better the best card of a fresh set would be than your best card now, on that table's scale. That's the pick gain. It calls a re-roll when the pick gain is above the keep value, which is how much those players' own choices say a re-roll is worth holding on to at that round and set. On the third set there's nothing left to save it for, so the keep value is 0. With two re-rolls it's 0 on the second set too. One exception: if your best card is already marked `++` or `+++`, the mod never tells you to re-roll it away, even when the pick gain is above the keep value. And the other way round, new in 0.5.20: if none of the three cards is marked `++` or `+++`, the mod doesn't save the re-roll for later. It calls a re-roll as soon as the pick gain is above 0, and the box shows 0 as the keep value.
 
 The hover box on the `RE-ROLL THIS SET` label has seven lines.
 
@@ -104,7 +104,7 @@ The hover box on the `RE-ROLL THIS SET` label has seven lines.
 | `Gain` | expected best minus best now, so it can be negative |
 | `Better card: n%` | how often a re-roll brings a card with a higher win value |
 | `Strong players' pick gain` | the pick gain described above |
-| `Re-roll when that is above` | the keep value for this round and set |
+| `Re-roll when that is above` | the keep value for this round and set, or 0 when no card of the set is marked `++` or `+++` |
 
 The same set of cards always gives the same numbers. If the mod has no pick table it never calls a re-roll, and the box stops after `Better card`. If it can't read one card, it picks the better of the two it did read. If it has no win table, or it can read only one card, it falls back to the older rule score for the pick.
 
