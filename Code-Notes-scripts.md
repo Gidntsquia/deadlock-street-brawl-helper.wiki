@@ -23,7 +23,7 @@
 - `bundle-data.ts` `idIndex`: hands out each item id's place in the shared id list the packed rows point into.
 - `bundle-data.ts` `heroStats`: the enhanced rows pooled over all heroes are stored once.
 - `bundle-data.ts` `slimData`: the trained model file's own version number is read by nothing in the mod and stays out of it.
-- `bundle-data.ts` `FIT_TABLE`: data/fit-table.json, written by `npm run qualifying` as `{made, facts, table}`; the mod carries `table` packed.
+- `bundle-data.ts` `WIN_TABLE`: data/win-table.json, written by `npm run rounds:fit` as `{made, facts, table}`; the mod carries `table` as `win`. `FIT_TABLE` (data/fit-table.json, the older pick model) is read by train scripts and tests only.
 
 ## scripts/build/bundle-mod.ts
 
@@ -122,7 +122,7 @@
 
 ## scripts/build/vdata-text.ts
 
-- `vdata-text.ts` `Kv3`: the text form is Source2Viewer's `-d` output of a .vdata_c; `resource_name:"x"` and other prefixed strings become 'x'.
+- `vdata-text.ts` `Kv3`: the text form is Source2Viewer's `-d` output of a .vdata_c; `resource_name:"x"`, `subclass:` and other prefixed values become the bare value.
 
 ## scripts/build/zip.ts
 
@@ -158,7 +158,7 @@
 
 - `boxes-page.ts` `centsOf`: reads a hover line such as `Label -1.65` as hundredths.
 - `boxes-page.ts` `drawnOf`: every `SBH draft` line is one drawing of the plates, because a set is drawn again when an owned item or a bonus name is read.
-- `boxes-page.ts` `drawOne`: the suggested card is the highest model score, the first slot on a tie, which is the card the plates would mark with no re-roll; the script exits 1 when a best-now line is not that card's box total.
+- `boxes-page.ts` `drawOne`: the suggested card is the highest win value, the first slot on a tie, which is the card the plates would mark with no re-roll; the script exits 1 when a best-now line is not that card's box total.
 - `boxes-page.ts` `drawings`: the caches both rules share are filled before any call is timed, so the printed added ms compare like for like.
 - `boxes-page.ts` `abilityReplay`: replays the log's `SBH ability` lines a round at a time against the marks at the round's start; the script exits 1 when a round's marks are not its purchases.
 
@@ -253,4 +253,5 @@
 - `lbfgs.ts` `remember`: keeps a step s and gradient change y only when they curve the right way, and only the newest `m`.
 - `lbfgs.ts` `lineSearch`: backtracking (Armijo) along d.
 - `lbfgs.ts` `minimize`: `fg(x, g)` returns f(x) and writes the gradient into g; when d is not a descent direction the history is dropped and the search restarts from the gradient.
+- `lbfgs.ts` `log`: called every tenth iteration with the loss and the largest gradient entry.
 - `lbfgs.ts` `softplus`: log(1 + e^z) without overflow.

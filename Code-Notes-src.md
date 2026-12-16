@@ -25,11 +25,11 @@
 ## src/draft/core/call.ts
 
 - `call.ts` `REROLL_DEALS`: the number of dealt re-rolls behind the re-roll box's expected best.
-- `call.ts` `TIE_MARGIN`: two cards are a tie when the fitted utilities of the best two differ by less than this. It is the widest tenth-wide margin bin of the Fit holdout in which the top card was kept within 2 SE of half the time (`tieMarginOf`, scripts/train/fit-tables.ts); `npm run calls:proof` stops when it differs from the table file's `facts.tie`.
-- `call.ts` `fittedCall`: the rule call's rows stay; the order, the tie and the re-roll call come from the fitted utilities. The call is re-roll when a re-roll is left and the dealt sets' mean best score is above the best card now by more than `rerollMargin`, and a re-roll call names no tie.
-- `call.ts` `REROLL_MARGINS`, `rerollMargin`: 0.25 with one re-roll left, 0.05 with two or more. With no margin the call was re-roll on 25.8% of 1,000 Fit sets where high-elo players re-rolled 20.5%; a flat 0.15 raised agreement with what they did by 1.9 points (SE 0.7) and the split by re-rolls left by 1.5 more (SE 0.5), with re-roll called on 17.0% (`report/agreement-loop.md`). The box's `Gain` line can so be above zero on a take call.
-- `call.ts` `redealt`: deals the set again REROLL_DEALS times on the game's draw and scores each dealt set as a set of its own with one re-roll fewer, since two inputs depend on the whole set. The seed is the round times SEED_PER_ROUND plus the choice times SEED_PER_CHOICE, so one set gives the same numbers on every run and two sets of a match do not share deals. `chance` is the share of deals whose best card beats the best now.
-- `call.ts` `callFor`: with no fitted table, an unread card or an unscored card the rule call stands and no plate has model rows (`box` null).
+- `call.ts` `callFor`: the rule call supplies the plates (names, reads, notes); the order, the tie and the re-roll call come from the win table's scores. With no win table, an unread card or an item the table lacks the rule call stands and no plate has model rows (`box` null).
+- `call.ts` `winCall`: the take is the highest win value, the first slot on equal values. A second card closer than the table's `tie` is a tie; a re-roll call names no tie. `heroTier` is the plain card's win value on the hero, logged as before.
+- `call.ts` `REROLL_TIES`, `rerollMargin`: the call is re-roll when the dealt sets' mean best value is above the best card now by more than 2 tie margins with one re-roll left, 1 with two or more: the last re-roll needs the stronger case. The margin is in the table's units because the tie margin is the noise of a card's value. The box's `Gain` line can so be above zero on a take call.
+- `call.ts` `redealt`: deals the set again REROLL_DEALS times on the game's draw and scores each dealt card as the cards on screen are scored. The seed is the round times SEED_PER_ROUND plus the choice times SEED_PER_CHOICE plus the held ids, so one set gives the same numbers on every run and two sets of a match do not share deals. `chance` is the share of deals whose best card beats the best now.
+- `call.ts` `shown`: values leave the call at 3 decimals of a logit, the table's own step, so a logged value is the value the call compared.
 
 ## src/draft/core/card-deal.ts
 
@@ -56,13 +56,6 @@
 - `fit-table.ts` `PackedFit`: `card` is a flat list of card number and value; a card number is 2 x (index into ids) + 1 for enhanced, stored as its step from the one before. Values and `w` are ten-thousandths, `mean` and `sd` millionths.
 - `fit-table.ts` `roundFit`: the fit rounds its table to the packed steps before it is scored, so the packed table is the scored one.
 - `fit-table.ts` `enemy`: the pair terms per enemy hero id and per owned item id, each a list shaped as `card`.
-
-## src/draft/core/hero-grades.ts
-
-- `hero-grades.ts` `HERO_GRADE_TENTHS`: tenths of a hero's ranked items at which each letter ends: S the top 10%, A the next 20%, B 40%, C 20%, D the rest.
-- `hero-grades.ts` `heroGradeAt`: `r` is 1 for the best of `n`.
-- `hero-grades.ts` `HERO_INPUTS`: the context inputs that are the same for a hero and item in every draft: win rate, pick rate, hero fit, tier, unbacked popularity.
-- `hero-grades.ts` `heroTiersOf`: ranked by H, the hero and item part of the model score, ties by id; an item the table lacks gets `-`. Cached per hero and table.
 
 ## src/draft/core/hero-input.ts
 
@@ -99,14 +92,12 @@
 
 ## src/draft/core/plate-text.ts
 
-- `plate-text.ts` `SIGNS`: lowest first; the minus is U+2212, the character the app's `formatSigned` writes, and `points` uses the same one.
-- `plate-text.ts` `plateCells`: a plate with a sign shows no number.
-- `plate-text.ts` `tipLines`: the close-call and re-roll notes go above the rows, other notes below.
-- `plate-text.ts` `bucketLine`: a row at nothing prints as `0.00`.
-- `plate-text.ts` `winLine`: the item's shrunk win rate on the hero against the hero's average item; '' with no matches.
+- `plate-text.ts` `modelRows`: the box's three rows in hundredths of a logit: `Win value` is the card's score, `On this hero` the hero-item term over the rounds left, `Rounds left` the rest of the score over the same rounds (the item's round terms, the Enhanced term and, when the table has them, the term against the enemy heroes), written as the score less the hero row so the box adds up after rounding. Nothing in the box is a count or rate of other players.
+- `plate-text.ts` `plateCells`: a plate shows its sign and, on an Enhanced card, the word; an unscored card shows `?`.
+- `plate-text.ts` `tipLines`: a plate with a box shows the box alone; without one (the rule call stands) the close-call and re-roll notes go above the rule rows, other notes below.
+- `plate-text.ts` `points`: the minus is U+2212, the character the app's `formatSigned` writes.
 - `plate-text.ts` `draftLog`: feeds the `SBH draft` line the report reads: per card every hover row with its value, the card marked beside the take, and the two numbers of the re-roll rule.
 - `plate-text.ts` `pipsLog`: feeds the `SBH pips` line: points handed out by this round, points spent, the budget the marks share, and each mark's cost.
-- `plate-text.ts` `bucketRows`: three rows in hundredths that sum to the model score exactly; Extra's inputs count from 0 so a plain card has none, and Base takes the rounding gap so the box adds up to the plate.
 - `plate-text.ts` `rerollLines`: `Gain` is worked out from the two numbers as shown so the box adds up; with no re-roll numbers the box has no lines. `Better card` is the share of deals that beat the best now, so it can be over half while `Gain` is below zero.
 
 ## src/draft/core/rule.ts
@@ -156,15 +147,26 @@
 - `types.ts` `BonusRead`: the game gives the bonus item with the pick, in place of an owned item the card is built from; `name` is '' when the item is a picture only.
 - `types.ts` `rerolls`: null when the label did not read.
 - `types.ts` `seq`: this match's picks in order, items and ability points; absent means no build fit.
-- `types.ts` `grade`: the item's letter on the hero played (`heroTiersOf`); `-` when the table lacks the item, `?` with no table or match. `general` is the all-hero letter, logged as `grades`.
+- `types.ts` `grade`: the item's letter on the hero played (`winLetters`); `-` when the table lacks the item, `?` when the rule call stands. `general` is the all-hero letter, logged as `grades`.
+- `types.ts` `sign`: one of the win table's five signs, or `?` when the rule call stands.
+- `types.ts` `ModelRow`: `cents` are hundredths of a logit of round-win chance.
+- `types.ts` `gain`: null with no re-roll left or an unread card; `best`, `expected`, `chance` and `deals` are null with no win table or no deal.
 - `types.ts` `bonusCounted`: false when the owned item a bonus replaces has no name, so the bonus is not counted; `bonus` itself is net of the owned items the card uses up.
-- `types.ts` `sign`: one of SIGNS, or `?` on a scored card with no model score.
 - `types.ts` `nums`: the rows unrounded, in points, as the fitted table reads them; absent on an unscored card.
 - `types.ts` `ROW_KEYS`: the keys of `Plate.nums`; their order is the fitted table's input order.
 - `types.ts` `setAt`: the round's set a choice is in, 0 to 2.
-- `types.ts` `ModelRow`: `cents` are hundredths of the model score.
 - `types.ts` `tie`: the slot of the second card of a tie, 0 when none or when the call is re-roll.
-- `types.ts` `gain`: null with no re-roll left or an unread card; `best`, `expected`, `chance` and `deals` are null with no fitted table or no deal.
+
+## src/draft/core/win-table.ts
+
+- `win-table.ts` `PackedWin`: fitted by scripts/train/rounds/fit.ts on round wins of public Street Brawl matches. Every list is whole numbers of 1/`step` logit. `hero[<hero id>]` holds one value per entry of `items`: the hero-item term with the duel value times its weight already added. `itemRound` is item by round, five per item; `enhanced` one per item. The player terms, the score-lead control and the hero-by-round terms are not in it: the first two are not about a card, and the third is the same for every card of a set.
+- `win-table.ts` `rank`, `heroVec`, `itemVec`: present when the fit kept the hero against enemy item terms: a vector per hero and per item, `rank` numbers each. An item's value against one enemy hero is minus the dot product of that hero's vector with the item's (the model adds hero vector times enemy item vector to the team whose hero it is, so for the item's owner it counts against). A table without them scores with no enemy term.
+- `win-table.ts` `winScore` `versus`: the enemy term summed over the enemy heroes read on the draft screen and the rounds left; an enemy the table lacks adds 0. It is part of `total`.
+- `win-table.ts` `tie`: the median over hero, item and round of the bootstrap SE of a card's score on Fit; two cards closer than this are not told apart by the data.
+- `win-table.ts` `cuts`: the 10th, 30th, 70th and 90th percentile of score per round left over every hero, item and round, so the five signs split the cards as the old signs did.
+- `win-table.ts` `winScore`: a card bought in round r is owned in rounds r to 5, so its score is the per-round term summed over those rounds, unweighted (a match can end after 3 rounds; the later rounds are not discounted). null when the table lacks the hero or the item.
+- `win-table.ts` `winSign`: the score divided by the rounds left, so a round-1 card and a round-5 card are held to the same cuts. The minus is U+2212.
+- `win-table.ts` `winLetters`: the item's rank among the hero's items by the plain card's score for the rounds left: S the top 10%, A the next 20%, B 40%, C 20%, D the rest; ties by id. Cached per table, hero and rounds left.
 
 ## src/draft/main.ts
 
@@ -265,8 +267,6 @@
 
 ## src/draft/panorama/plates.ts
 
-- `plates.ts` `plateWidth`: a rough width measured on screen: 22 px of padding, about 10.5 px a character, 10 px a cell, in layout px.
-- `plates.ts` `platesTouch`: plates are given as centre x, top y and width; touching means closer than 8 px on the same row.
 - `plates.ts` `missingPanels`: names the mod's own panels the layout did not give it; with any missing, nothing is drawn.
 - `plates.ts` `CARD_BOX`: layout px of the three cards at 1920x1080, used until the game has sized them.
 - `plates.ts` `CIRCLE`: the card's circle inside its 400 px box is 350 px across and centred, measured on a recording.
@@ -275,12 +275,11 @@
 - `plates.ts` `REROLL_SLOT`: hover slot 4 is the RE-ROLL THIS SET plate; the cards are 1 to 3.
 - `plates.ts` `ROW_H`: one hover box row in layout px, for 18 px text.
 - `plates.ts` `lostPanels`: panels go missing after a game update that renames the draft panel or a broken install; then nothing is drawn but the call is still worked out and logged.
-- `plates.ts` `layout`: a slot is as wide as the distance between cards, wide enough for an imbue cell and never over a neighbour's slot; the re-roll call shows with the third card, like the plates.
-- `plates.ts` `drawPlate`: plate, ring and veil come when that card's reveal ends and ease in through sb_helper.css; the bonus cell is net of the owned item the card uses up; glow and take plate wear the card's category colour.
+- `plates.ts` `layout`: a slot is as wide as the distance between cards, never over a neighbour's slot; the re-roll call shows with the third card, like the plates.
+- `plates.ts` `drawPlate`: plate, ring and veil come when that card's reveal ends and ease in through sb_helper.css; the plate has a sign cell and an Enhanced cell only: the bonus and imbue cells are gone because the win value reads neither, while the imbue suggestion still goes to the picker popup and the `SBH imbue` log line; glow and take plate wear the card's category colour.
 - `plates.ts` `showTip`: the re-roll plate's box shows only on a called re-roll; the box widens up to 640 px because bonus rows are longer than the 300 px the other rows fit in.
 - `plates.ts` `pollHover`: in some matches no plate mouse event fired, so each tick the plates are also asked for their hover style and the mouse position is tested against their boxes.
 - `plates.ts` `logPlates`: logged once per draft, 300 ms after the plates are drawn; the report counts the plates placed from it.
-- `plates.ts` `drawPlates`: the imbue cell drops the ability name when two plates would touch.
 
 ## src/draft/panorama/state.ts
 

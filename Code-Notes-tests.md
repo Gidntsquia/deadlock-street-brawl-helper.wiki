@@ -65,10 +65,16 @@
 
 - `yardstick.test.ts` `a made-up tie for first`: 2.304 and 2.3 are both 2.30, so they tie; 0.01 behind is no tie and counts only through the close call. An unread card has no score and never ties.
 
+## scripts/train/rounds/__tests__/rounds.test.ts
+
+- `rounds.test.ts` `player`: buys at 10 s, 100 s and 200 s are three round windows; the third buy is the first item again with the Enhanced bits, so the item is Enhanced from round 1 in the built match (the flag is per item, not per buy).
+- `rounds.test.ts` `the gradient of the round loss is its slope`: central differences on made matches, with and without rank terms, at the largest gradient entries and at the duel and score-lead weights.
+- `rounds.test.ts` `an ability order is ranked`: the player wins 6 of 7 rounds on one order and 1 of 7 on the other; the floor is lowered to 2 matches so the made data reaches it.
+
 ## src/draft/core/__tests__/call.test.ts
 
-- `call.test.ts` `a logged set is a tie exactly when`: the margin is read from the plates' fitted scores at 2 decimals, so sets within half a cent of the margin are left out.
-- `call.test.ts` `the same set gives the same call twice`: the deals are seeded by round and choice.
+- `call.test.ts` `a win table that favours a card the old fit did not`: the set is scored by the older pick model's table (data/fit-table.json) to find its first card, then a made win table gives another card the highest value and `callFor` must return that card.
+- `call.test.ts` `the same set gives the same call twice`: the deals are seeded by round, choice and the held ids.
 
 ## src/draft/core/__tests__/card-deal.test.ts
 
@@ -82,6 +88,7 @@
 ## src/draft/core/__tests__/fixtures.ts
 
 - `fixtures.ts` `draftOf`: the three cards as a round-5 draft on the made-up hero with nothing owned.
+- `fixtures.ts` `shippedWin`: the committed win table as the mod unpacks it; `table` is the older pick model's.
 
 ## src/draft/core/__tests__/imbue.test.ts
 

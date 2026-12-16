@@ -18,8 +18,9 @@
 
 ## scripts/train/ability-orders.ts
 
-- `ability-orders.ts` `ORDER_MIN`: a hero's leading order ships when this many matches used it; under it the hero keeps the build-fit model's marking.
-- `ability-orders.ts` `OrderCount`: the round per pill, where a pill is ability * 3 + tier - 1, with how many matches used the order and how many won.
+- `ability-orders.ts` `ORDER_MIN`: a hero's leading high-elo order ships when this many matches used it; under it the hero keeps the build-fit model's marking.
+- `ability-orders.ts` `leadingOrders`: a hero's order is the one `winOrders` (rounds/orders.ts) names when any order of the hero was played in 2,500 or more Fit matches of the public rounds; else the leading high-elo order of qual-meta, which is what shipped before, stays.
+- `ability-orders.ts` `OrderCount`: the round per pill, where a pill is ability * 3 + tier - 1, with how many matches used the order and how many won; `rate` is the player-adjusted round-win rate when the order came from round wins.
 - `ability-orders.ts` `ranked`: most matches first, then more wins, then the order whose lower slots come in earlier rounds.
 - `ability-orders.ts` `lowerSlotsFirst`: decided by the first pill, in bar order, that the two orders put in different rounds.
 - `ability-orders.ts` `setsOf`: a point belongs to the first round whose summed points (6, 12, 17, 22, 32) cover the summed cost so far; inside a round the walk is by cost, then slot, as `orderPlan` walks.
@@ -27,13 +28,14 @@
 - `ability-orders.ts` `Row`: `seq` holds tokens in the order picked: item ids and ability points.
 - `ability-orders.ts` `HeroRow`: `abilities` are ability class names; the first four are the bar.
 - `ability-orders.ts` `scoreRow`: each round is scored on the picks before its first point, which is what the mod has seen when that point is about to be bought.
-- `ability-orders.ts` `agreementOf`: orders are counted from matches below FIRST_TEST and scored on later matches. A round is a hit when the pills marked at its first purchase equal the pills bought with its points; `pipPlan` and `orderPlan` are scored on the same rounds.
+- `ability-orders.ts` `agreementOf`: scored on high-elo matches from FIRST_TEST on. A round is a hit when the pills marked at its first purchase equal the pills bought with its points; `pipPlan` and `orderPlan` are scored on the same rounds. An order picked by round wins is not picked to agree, so this number is reported and does not choose.
 
 ## scripts/train/calls-proof.ts
 
-- `calls-proof.ts` `BEFORE`: data/calls-before.json: the calls of the build before this one on every proof set (packed, null where it made none), on the logged drafts, and a hash of the proof sets' keys. It was made once by running that build's code from a git worktree on the reads `--reads <file>` writes; the proof stops when the hash does not match today's sets.
+- `calls-proof.ts` `BEFORE`: data/calls-before.json: the calls of the release before this one on every proof set (packed, null where it made none), on the logged drafts (`logged`, and `drafts`: every logged draft line with that release's call, tie and scores, read by rounds/report.ts), and a hash of the proof sets' keys. It was made by running that release's code from a git worktree on the reads `--reads <file>` writes; the proof stops when the hash does not match today's sets.
 - `calls-proof.ts` `proofRows`: every set of the frozen, fresh and New Test matches in a fixed order, re-rolled sets included, because the re-roll agreement needs them.
-- `calls-proof.ts` `logReplay`: replays every draft line of every saved log: no call may be take with the expected best above the best now, and a set whose best two scores are closer than the margin must be a tie.
+- `calls-proof.ts` `logReplay`: replays every draft line of every saved log: no call may be take with the expected best above the best now by more than `rerollMargin`, and a set whose best two scores are closer than the table's tie must be a tie.
+- `calls-proof.ts` `main`: the call is now made from round wins, not from what high-elo players kept, so agreement with those players is a description of the call, not a target. Each check that is not met is printed as reported and not enforced, and the script exits 0.
 
 ## scripts/train/fit-pairs.ts
 
@@ -67,14 +69,13 @@
 
 ## scripts/train/loop-score.ts
 
-- `loop-score.ts` `main`: `npm run loop:score`, the Metric of the agreement loop (plans/PLAN.md "Judged loop", number mode). It scores HEAD and prints the score as the last line; exit 0 always, because the loop script reads a non-zero exit as a crash.
-- Y1: 5 folds of old-window Fit, fold = rank of the match id mod 5, each fold called by `fitRecipe` on the other four, packed and unpacked first so the table scored is the table the mod would carry. No re-roll deal runs for Y1; the first card does not depend on it.
-- Re-roll agreement: `callFor` with the fold-0 table on 1,000 fold-0 sets with a re-roll left (seed 14), a set counting when the player re-rolled or kept a card. Deals are seeded per set, so two commits see the same deals.
-- `resultOf`: the per-set results go to build/loop-score/<commit>.json and a stored commit is never scored twice (Capture and Metric of one candidate share one run). A tree with uncommitted changes is scored into `uncommitted.json` and pairs with HEAD.
-- `reference`: the nearest ancestor with a stored result. The loop keeps on a bare "higher", so the keep margin is in the number: score = reference score + dY when |dY| is at least 2 paired SE + dR when |dR| is at least 2 paired SE. A gain inside the noise leaves the score where it was and the candidate is not kept.
-- `guardFaults`: `--guard`. The start commit is the end of the reference chain. Fails when SCORE_FILES or the drafts file differ from it (a candidate must not edit its own yardstick), when re-roll is called on under half or over twice the players' share of the sample (never calling re-roll agrees with players more than any real rule, so the label could be silenced for points), or when the packed fold-0 table grew over 40,000 bytes (48,175 are left under the vpk cap).
-- `setsFile`: the feature-set cache, see fit-sets.ts. `LOOP_JOB` and `LOOP_SETS` tell the forked processes which of the three jobs (sets, fits, rerolls) to serve.
-- Frozen and fresh Test are never read here; they have chosen things in every release and are read once after the loop.
+- `loop-score.ts` `main`: `npm run loop:score`. It scores HEAD and prints the score as the last line; exit 0 always.
+- Y1: the shipped call on the old-window Fit replay sets, in 5 folds by rank of the match id mod 5. The win table is fitted on public rounds with these matches left out, so no fold refit is needed and every fold is called by the one shipped table. No re-roll deal runs for Y1; the first card does not depend on it.
+- Re-roll agreement: `callFor` on 1,000 fold-0 sets with a re-roll left (seed 14), a set counting when the player re-rolled or kept a card. Deals are seeded per set, so two commits see the same deals.
+- `resultOf`: the per-set results go to build/loop-score/<commit>.json and a stored commit is never scored twice. A tree with uncommitted changes is scored into `uncommitted.json` and pairs with HEAD.
+- `reference`: the nearest ancestor with a stored result. score = reference score + dY when |dY| is at least 2 paired SE + dR when |dR| is at least 2 paired SE.
+- `guardFaults`: `--guard` prints each check that fails (SCORE_FILES or the drafts file changed since the start commit, re-roll called on under half or over twice the players' share, the win table file over 40,000 bytes) as reported and not enforced. Agreement with high-elo players no longer decides what ships; the win table is judged by `npm run win:report`.
+- Frozen and fresh Test are never read here.
 
 ## scripts/train/loop-stats.ts
 
@@ -91,7 +92,8 @@
 
 ## scripts/train/proof-text.ts
 
-- `proof-text.ts` `proofText`: `failed` lists each acceptance check the numbers miss; calls-proof.ts exits 1 when it holds any.
+- `proof-text.ts` `proofText`: `failed` lists each check the numbers miss; calls-proof.ts prints them and exits 0.
+- `proof-text.ts` `table`: a markdown table; rounds/report.ts writes its tables with it.
 
 ## scripts/train/qualifying-players.ts
 
@@ -153,6 +155,43 @@
 - `rebuild.ts` `earlierFrom`: the kept form is the count below the window followed by the ids inside it.
 - `rebuild.ts` `ReadResult`: `missing` names cache files the rebuild needed and did not find, in which case nothing is written; `passed` counts matches with no metadata items or a demo that is not ok.
 - `rebuild.ts` `readCaches`: matches are taken in the fetch's order (order.json) as far as the fetch worked through it (read.json), passing over the same matches the fetch did.
+
+## scripts/train/duel-values.ts
+
+- `duel-values.ts` `main`: `npm run duel`. The damage model the round fit takes as an input: per hero and item, log of (gun DPS times effective health with the item) over (the same without). It reads the extracted heroes.vdata and abilities.vdata; only numbers go into data/duel-values.json.
+- `duel-values.ts` `STAT_OF`: the item properties counted: weapon damage %, fire rate %, clip size (% and flat), bonus health (flat, % of base, max health %), bullet resist %. Only always-on properties count: a property with a condition (`ConditionallyApplied`, an active, a proc, a stack) is left to the fitted hero-item term, because its uptime is not in the data. An item with none of these gets 0.
+- `duel-values.ts` `gunDps`: sustained DPS over a full clip and reload; a burst gun fires `burst` bullets per cycle with `burstGap` between them.
+- `duel-values.ts` `effectiveHealth`: health over (1 - bullet resist), resist capped at 90%.
+- `duel-values.ts` `statsOf`: `enhanced` reads the Enhanced values of the same properties (the game's upgrade bonus on the item).
+- `duel-values.ts` `duelValue`: rounded to 3 decimals; 0 when a hero has no gun numbers.
+
+## scripts/train/rounds/
+
+- `lake.py`: the deadlock-api data lake holds match_player rows as parquet behind a DuckLake catalog. The catalog attaches, so base and delta files are both read, but a query through it took too long; the script asks the catalog for the file list and reads each file directly over https, one at a time, keeping Street Brawl rows of matches after the patch. Rows are grouped per match in 32 buckets by match id because one pass ran out of memory. It prints the row and match counts.
+- `fetch.ts` `main`: `npm run rounds:fetch`. Runs lake.py with `uv run --with duckdb`, then turns each match into one line of `build/train/rounds/matches.jsonl.gz`. `--no-pull` skips the lake. The gzip stream is waited on (`drain`), because unbounded writes grew to 6.6 GB.
+- `build.ts` `buildMatch`: a match is kept when it is Unranked, 4 against 4, its round winners end at 3 wins, nobody left, and the buy times split into as many windows as rounds. Each dropped match is counted under its reason.
+- `build.ts` `windowStarts`, `BUY_GAP_S`: the 30 s cluster rule: draft buys more than 30 s after the one before start a new round's window. The pooled buys of all players are tried first, then the player's own.
+- `build.ts` `ENHANCED_BITS`: `upgrade_info >>> 16 == 3` marks an Enhanced card, read on shop item ids only; the same bits on an ability id mean something else.
+- `build.ts` `Owned`: [item id, Enhanced, the first round it is owned at the start of, the round it is gone from (9 = never)]. An item bought in round r's draft is owned in round r.
+- `build.ts` `roundsOf`: one round per row: both teams' heroes and items at round start, the score before it, the winner.
+- `read.ts` `windowOf`: Fit is start at or after the patch and match id below FIRST_TEST 149643942; Tune from there to Dec 10; Held-out from Dec 11 00:00 ET (`HELD_FROM`).
+- `data.ts` `RoundSet`: typed arrays, eight seats per match, items as (item index, span) with the span packed as Enhanced, from and until; a Fit of 374,360 matches fits in under 1 GB. Replay-draft matches are left out of Fit so the replay drafts stay a clean check.
+- `model.ts` `lossOf`: P(team 0 wins the round) = sigmoid of the difference of team sums of hero-by-round, hero-item, item-round and Enhanced terms, plus one weight times the summed duel values, a per-round weight on the score lead, and a per-player effect. The score lead and the player effects are controls and do not ship. With rank above 0, the dot product of summed hero vectors with the enemy's summed item vectors is added.
+- `model.ts` `l2At`: the duel weight and the score-lead weights are not penalised; player effects carry their own L2 (4, fixed, not tuned); the rest carry the tuned L2.
+- `model.ts` `scaleOf`: each parameter is divided by the square root of its curvature at 0 (a quarter of the rounds it appears in, plus its L2) before L-BFGS sees it. Without this the 897,518 player effects and the few hero terms differ so much in scale that 150 iterations did not come near the minimum.
+- `fit.ts` `tuneL2`: L2 of 64, 16, 4, 1, each started from the one before; the lowest Tune log-loss is kept.
+- `fit.ts` `tryRank`: the rank-8 hero against enemy item terms are kept only when Tune log-loss falls by more than 2 paired SE (match-clustered). When kept, the ranked fit is the shipped one: its vectors go into the table (`vecsOf`) and the bootstrap refits it; the facts record the gain either way.
+- `fit.ts` `main`: `--bootstrap-only` reads the vectors and `fit-state.json` of an earlier run and redoes only the bootstrap and the table, since the fits before it take about an hour.
+- `fit.ts` `cardScores`: the score of every hero, plain item and round with no enemy read; the tie margin and the sign cuts are taken over these.
+- `fit.ts` `work`: the tie margin's bootstrap: 9 refits on Poisson match weights, 60 iterations from the shipped fit, in worker processes; `spreadOf` is the SD of each card score over them and the tie margin its median.
+- `fit.ts` `termsOf`: folds the duel weight into the hero-item and Enhanced terms; the Enhanced duel gain is the average over heroes, since the table has one Enhanced value per item.
+- `fit.ts` `packed`: tries steps of 1/1000, 1/500, 1/250 and 1/100 logit and keeps the finest that fits 40,000 bytes.
+- `stats.ts` `pairedGap`: mean per-round loss difference with an SE over matches.
+- `report.ts` `heldOut`: reads Held-out, once per report: the full model against a hero-only model (hero-by-round, score lead and player terms, fitted at the same L2), with ten equal-count calibration bins.
+- `report.ts` `offerSlope`: on the replay drafts, per item: x is the mean, over sets offering it, of the item's win value less the best other card's, y is the match-win rate of players offered it less that of players not offered it; the slope is weighted by offers and its SE comes from 400 Poisson resamples of matches. Being offered a card is dealt, not chosen, so the gap is not the player's taste.
+- `report.ts` `differing`: every logged draft line replayed with the shipped call against `drafts` of data/calls-before.json.
+- `orders.ts` `expectedRate`: a player's round-win rate in their other Fit matches, shrunk towards 50% by 20 rounds; an order's player-adjusted rate is 50% plus its round wins less the sum of its players' expected rates, per round.
+- `orders.ts` `WIN_ORDER_MIN`: 2,500 Fit matches with the full order, the plan's floor.
 
 ## scripts/train/sets.ts
 
