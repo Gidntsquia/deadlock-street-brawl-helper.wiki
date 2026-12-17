@@ -9,6 +9,19 @@
 - `fixtures.ts` `madeUp`: a hero the data does not have (a real hero's kit under id 9999, Madeup) proves no rule names a hero or item; `rates(k, mean)` sets the win rate of the k-th of three tier-4 items over 3000 matches.
 - `fixtures.ts` `LOGGED`: logs/ is not committed, so sets of logs/console-2026-12-08-2328.log are kept in the fixtures as the mod read them. Every test runs the shipped call; no test replays an earlier build's rules.
 
+## scripts/build/__tests__/fake-panorama.ts
+
+- `fake-panorama.ts` `FakePanel`: a panel tree that counts `GetParent` and `FindChildTraverse` calls, per id too. `fakeGame` gives a script a `$` whose `Schedule` queue runs on a fake clock and replaces `Date.now` inside the script; `msPerRead` moves the clock 1 ms at each read so work takes time and a call splits into slices.
+
+## scripts/build/__tests__/small-scripts.test.ts
+
+- `small-scripts.test.ts` `5 a tick`, `3 a tick`: counted by running the scripts of 0.5.20 in the same fake: over 10 unchanged ticks the names script made 50 `GetParent` and 10 `FindChildTraverse` calls, the imbue script 50 and 30. Both logged the same lines as now.
+
+## scripts/build/__tests__/draft-events.test.ts
+
+- `draft-events.test.ts` `draftHud`: the smallest HUD the draft script advises on: a top bar with the round label and both teams, and a draft panel with the mod's own panels and the first set of `LOGGED`. The real bundle runs in it, so the events, the slices and the kept panels are tested as shipped.
+- `draft-events.test.ts` `only the pip timer runs`: the fake HUD has no ability pills, so the pip job never clears and the 0.25 s timer is the one schedule left after the panel hides: 80 in 20 s.
+
 ## scripts/report/__tests__/high-elo.test.ts
 
 - `high-elo.test.ts` `2.304`: the last two cards tie for first at 2 decimals, so the take of Spirit Burn counts as well as the second slot.
@@ -139,3 +152,7 @@
 ## scripts/report/__tests__/marks.test.ts
 
 - Reads the `SBH bonusowned` line into the draft that picked the unread bonus card.
+
+## scripts/report/__tests__/slices.test.ts
+
+- `slices.test.ts` `sliced`: the fake clock moves a fixed number of ms at each step, so a slice's length is exact. The second logged set is called between the sliced and the unsliced call of the first, so the unsliced one is computed and not read from the estimate cache.

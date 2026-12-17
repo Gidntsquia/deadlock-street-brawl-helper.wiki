@@ -31,6 +31,7 @@
 
 - `bundle-mod.ts` `draftScript`: the bundle carries one version, the mod's, so comment lines of the app's engine that date a change by an app version are cut; the tests use this build too. `minify` strips whitespace only.
 - `bundle-mod.ts` `plainScript`: the names and imbue scripts are bundled as one plain script each (no module wrapper), with src/shared inlined.
+- `bundle-mod.ts` `draftScript`: takes the packed data and its file name so a test can bundle the draft script with no game install (`slimData(fullData(), '')`) and not write over the build's slim.json.
 
 ## scripts/build/compile.ts
 
@@ -173,6 +174,11 @@
 - `boxes-page.ts` `drawings`: the caches both rules share are filled before any call is timed, so the printed added ms compare like for like.
 - `boxes-page.ts` `abilityReplay`: replays the log's `SBH ability` lines a round at a time against the marks at the round's start; the script exits 1 when a round's marks are not its purchases.
 
+## scripts/report/call-time.ts
+
+- `call-time.ts` `main`: `npm run call:time` calls every logged draft of logs/ in order on the game's path (packed data, one estimate cache) and prints the drafts, the sets with a re-roll left, the estimates made and, last, the mean ms a draft. The estimates made must equal the sets with a re-roll left: one more means the cache missed. The time moves with the machine's load (8.0 to 9.4 on the same code).
+- `call-time.ts` `gameCalls`: takes the runner of the call's steps so the slice test runs the same path in slices.
+
 ## scripts/report/choices.ts
 
 - `choices.ts` `Choice`: `did` is `take <card>` or `re-roll`.
@@ -196,6 +202,12 @@
 - `high-elo.ts` `AbilityOrdersFile`: what the Ability order screen reads of data/ability-orders.json (npm run abilities); `model` lists heroes with no order of `min` matches, which keep the model's marking.
 - `high-elo.ts` `highEloScreens`: reads data/yardstick.json as npm run yardstick:full wrote it; the first screen is the title screen and the Ability order screen comes last when the orders file is there. No account id is read or printed.
 - `high-elo.ts` `screensMd`: the title line is `# High-elo drafts`, the date and the title; each other screen is a heading one level lower, and REPORT.md's section sits one level lower again.
+
+## scripts/report/lag.ts
+
+- `lag.ts` `lagMatches`: a match starts at an `SBH start` line or at a first draft of round 1 (round 1, choice 1, not a redraw), because one load of the script can span several matches. A perf line counts for the match before it.
+- `lag.ts` `BEFORE`: the 0.5.20 figures of logs/console-2026-12-16-1827.log, for the calls with a re-roll left: engineMs median 784.5 and max 1,179 on new sets, 725 on redraws, maxMs 226, 794 and 873 and over8ms 1, 8 and 8 in its three perf lines, the pill walk 724 ms in one step.
+- `lag.ts` `takePips`: the pill walk of a match is its `SBH pips` line with the longest walk that walked any panel; later lines of the match report a walk of 0.
 
 ## scripts/report/log-watch.ts
 
