@@ -8,7 +8,8 @@
 
 - `main.ts` `rawDir`: the CSDK resource compiler could not be run on this machine (wiki page Mod-How-It-Works), so this repo writes the compiled files itself: its nodes go into the layout tree of a copy of the game's own compiled layout.
 - `patch.ts` `LayoutPatch`: nothing of Valve's is stored in the repo; layout edits and the class table are applied to the user's own extracted copy at build time.
-- `main.ts` `scripts`: the build refuses a script that holds a purchase listener, a focus call, or a listener or panel on a card; none of these is ever part of the mod.
+- `main.ts` `refuse`: the build stops on a script that holds a purchase listener, a focus call, or a listener or panel on a card: the first three crashed the game in testing and none is ever part of the mod. It checks the minified and the plain scripts.
+- `main.ts` `packVpk`: two vpks from the same sources. The shipped one holds scripts with whitespace minified (names are kept, so a game error still names the function) and must stay under `MINIFIED_CAP`, 6,055,488 bytes, which is 20% under the 0.5.20 vpk (7,569,360). The plain one in build/plain/ is the fallback if Panorama ever refuses the minified script; its cap is the game's own 7,557,186. Both must decompile back to the sources that went in.
 - `main.ts` `keepCopy`: the game writes console.log afresh at each start, so the report keeps a dated copy and the watcher's logs/sbh-live.log holds the lines from before a restart.
 - `log.ts` `parseLog`: the mod's log lines are `SBH <kind> n/m: <json>` in the game's console.log; long values come in chunks and are joined back here.
 - `tree.ts` `T`: binary KeyValues3 version 5 encodes the RED2 and LaCo blocks of the game's compiled Panorama files; the format reference is ValveResourceFormat's BinaryKV3 (MIT).
@@ -23,11 +24,12 @@
 - `bundle-data.ts` `idIndex`: hands out each item id's place in the shared id list the packed rows point into.
 - `bundle-data.ts` `heroStats`: the enhanced rows pooled over all heroes are stored once.
 - `bundle-data.ts` `slimData`: the trained model file's own version number is read by nothing in the mod and stays out of it.
+- `bundle-data.ts` `priced`: an item property is packed only when a script reads it: `WeaponPower`, or one the app's `statValue` prices (probed with a one-key item). The description is cut to the one gun word `GUN_WORDS` finds, which is all `kit.ts` asks of it, and an ability property stays only where its scale is spirit power or duration. A test holds packed and full data to the same `kitProfile`, `statValue` and `enhancedFactor`, and the golden replay runs on the packed data.
 - `bundle-data.ts` `WIN_TABLE`: data/win-table.json, written by `npm run rounds:fit` as `{made, facts, table}`; the mod carries `table` as `win`. `FIT_TABLE` (data/fit-table.json, the older pick model) is read by train scripts and tests only.
 
 ## scripts/build/bundle-mod.ts
 
-- `bundle-mod.ts` `draftScript`: the bundle carries one version, the mod's, so comment lines of the app's engine that date a change by an app version are cut; the tests use this build too.
+- `bundle-mod.ts` `draftScript`: the bundle carries one version, the mod's, so comment lines of the app's engine that date a change by an app version are cut; the tests use this build too. `minify` strips whitespace only.
 - `bundle-mod.ts` `plainScript`: the names and imbue scripts are bundled as one plain script each (no module wrapper), with src/shared inlined.
 
 ## scripts/build/compile.ts
@@ -94,7 +96,7 @@
 - `main.ts` `picker`: the imbue picker is the popup with the four ability options.
 - `main.ts` `stage`: only the mod's own files are packed, and the result is checked by decompiling it again.
 - `main.ts` `VPK_040_BYTES`: the first release's vpk was 6,508,610 bytes; the build model may add at most 1 MB to it, which gives the cap.
-- `main.ts` `gameCss`: every colour the stylesheet uses must be one the game's own stylesheets use, alpha aside; the old teal must appear nowhere.
+- `main.ts` `gameCss`: every colour the stylesheet uses must be one the game's own stylesheets use, alpha aside; that also keeps out the teal of the 0.4.0 look, which the game never uses.
 - `main.ts` `draftBack`: the decompiled draft script must hold the engine, or the build stops.
 - `main.ts` `gb`: the upload folder holds the zip and the pictures; its texts are the user's own and nothing is uploaded from here.
 
@@ -133,10 +135,11 @@
 
 - `comments.ts` `scriptComments`: uses the TypeScript parser's comment ranges on each leaf token, because a regex or the bare scanner misreads `//` inside strings and regex literals; JSDoc nodes are skipped as nodes and found as ranges.
 - `comments.ts` `pythonComments`: a `#` counts only outside single, double and triple quoted strings.
+- `comments.ts` `overLimit`: a file may hold one comment of at most two lines, for a reason the code cannot show; adjacent `//` lines are one comment. Longer reasons stay on these pages.
 
 ## scripts/check/tells.ts
 
-- `tells.ts` `hits`: counts comments only; unused exports and files are knip's (`npm run unused`, knip.json) and repeated blocks jscpd's (`npm run duplicates`, .jscpd.json, 70 tokens), all three inside `npm run check`.
+- `tells.ts` `hits`: counts the files and comments over the limit only; unused exports and files are knip's (`npm run unused`, knip.json) and repeated blocks jscpd's (`npm run duplicates`, .jscpd.json, 70 tokens), all three inside `npm run check`.
 
 ## scripts/check/constants.ts
 
@@ -160,7 +163,7 @@
 
 ## scripts/report/boxes-html.ts
 
-- `boxes-html.ts`: the page style, plate and hover-box HTML that boxes-page.ts and loop-end.ts share.
+- `boxes-html.ts`: the page style, plate and hover-box HTML of boxes-page.ts.
 
 ## scripts/report/boxes-page.ts
 
@@ -194,12 +197,6 @@
 - `high-elo.ts` `highEloScreens`: reads data/yardstick.json as npm run yardstick:full wrote it; the first screen is the title screen and the Ability order screen comes last when the orders file is there. No account id is read or printed.
 - `high-elo.ts` `screensMd`: the title line is `# High-elo drafts`, the date and the title; each other screen is a heading one level lower, and REPORT.md's section sits one level lower again.
 
-## scripts/report/judged-drafts.ts
-
-- `judged-drafts.ts`: the capture of the judged loop. Writes one text file per draft for judges that see no game: every card's name, Enhanced, tier, cost, slot, hover-box lines and the share of Fit sets in which strong players kept it (on the hero and on any hero, with counts), then the call, the highest win value against the next, the re-roll numbers and what the player did.
-- `judged-drafts.ts` `PAGE_LOGGED`, `PAGE_SETS`: the ten drafts of the page the user rejected (report/examples-0517), in its order, so `Example 7` and `Example 9` in his words are files example-07 and example-09. The tenth is a replay set the repair now drops (tiers 4, 2, 5): the replay holds a bonus item's id in one slot and the main item cannot be told. It is read with the mark lifted, the slot more than one tier (`TIER_SPREAD_MAX`) under the set's top is shown as a card not read, and the call is the one the mod makes with an unread card.
-- `judged-drafts.ts` `draftLists`: `fresh(from)` is 10 Infernus logged choices and 10 Kelvin sets of drafts-new.jsonl.gz from `from` on, in log order and in a seed-1 shuffle, the page's ten left out. The capture writes `fresh(0)` into `fresh/`. `rest` is both lists whole, the page's ten left out; fresh-page.ts draws its page from them. `loggedOf` leaves out a logged choice with a bonus whose name was not read (the log has an empty name when the tooltip did not read), so neither a capture nor a page shows a bonus without a name. `Shown.row` is the proof key of a replay set (`proofKey`, scripts/train/sets.ts), by which fresh-page.ts finds the last release's call.
-
 ## scripts/report/log-watch.ts
 
 - `log-watch.ts` `keeps`: a kept line is a mod line or any Panorama script line.
@@ -211,15 +208,6 @@
 
 - `log.ts` `LogValue`: which fields are present depends on the line's kind, and only those the scripts read are named; `ability` is a bar number on an ability line and an ability name on an imbue line.
 - `log.ts` `Line`: `at` is the clock text (`12/07 11:27:01`), '' when the line has none; `value` is null when the JSON did not parse or a chunk is missing.
-
-## scripts/report/loop-end.ts
-
-- `loop-end.ts`: `npm run loop:end`. Writes report/loop-end-<version without dots>.md. It opens with the held-out score and each held call by name, read from plans/loop/held.txt: the output of `npm run named -- --held`, run once when the loop passed and stored, because the held calls may be read only once. With no such file it opens `No pass` and writes no page. Then the visible named calls, every row of plans/loop/results.tsv (the first attempt and each try, kept or reverted) with the named calls it missed, read from plans/loop/tries/<commit>.txt (the output of `named.ts --score` saved at that commit; the loop's own file keeps only the number), and three reported numbers: the share of logged drafts with a re-roll left that the call re-rolls, with how often that agrees with what the user did; the re-roll calls on sets holding a `++` or `+++` card; and the re-roll agreement section of report/calls-proof.md, so run `npm run calls:proof` first.
-- `loop-end.ts` `INTRO`: the page's opening sentence; it describes the shipped call, so change it with the call.
-- `fresh-page.ts` `freshPage`: report/fresh-<version>/index.html. Drafts 1 to 10 are the first 5 Infernus logged choices and the first 5 Kelvin sets of drafts-new.jsonl.gz (seed-1 shuffle) that are in neither data/named-calls.json nor data/shown-sets.json. Drafts 11 to 20 are the next 5 and 5 that are re-roll cases: the call is a re-roll (headed `Re-roll call`) or differs from the last release's (headed `Call differs from <version>, which called <call>`). With fewer than 5 of a kind it fills with ordinary drafts and prints how many were found among how many unseen. A draft whose box has a `Bonus, average` row is left out too: that row means the bonus item's name is not known (an unread tooltip, or a replay that does not name it), and the user asked that no card be shown with a bonus without a name. A set counts as shown when its source, round and set match an entry, or its hero, round, set and card names do (the named calls carry no source).
-- `fresh-page.ts` `kindsOf`, the CLI: `npx tsx scripts/report/fresh-page.ts <hero> [<hero> ...]` writes report/fresh-<version>-<heroes>/index.html in the same form for the named heroes, each from that hero's sets of drafts-new.jsonl.gz (`replayedOf`, seed-1 shuffle): 5 of each in order, then 5 re-roll cases of each. Its sets go into data/shown-sets.json under their own `on` (`the <version> <heroes> page`), so a rerun draws the same sets and the version's fresh page is left alone. With no hero it is the Infernus and Kelvin page `npm run loop:end` writes. `INTRO` is the page's sentence on how the call is made; it changes with the call.
-- `fresh-page.ts` `callBefore`: the last release's call from data/calls-before.json: a logged draft by log, draft, round, set, re-rolls and card names in `drafts`; a replay set by its proof key's place in `calls`.
-- `loop-end.ts` `SHOWN_SETS`: data/shown-sets.json, every set a judge or the user has been shown: the 0.5.18 loop's captures, the 0.5.17 page, the 0.5.18 fresh page, and each page this script writes (`on` says where). By source (log and draft, or match), hero, round, set and card names; no account id. A rerun drops the entries of its own page before choosing, so it draws the same 20.
 
 ## scripts/report/main.ts
 

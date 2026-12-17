@@ -2,7 +2,7 @@
 
 These are my notes on what a mod's script can see in Deadlock's HUD. They're from a test mod (130 tests and 2,531 logged values in one match on 2026-12-07) and later matches. Sizes are for a 2560x1440 HUD at uiscale 1.33, which is 1920x1080 in layout pixels.
 
-## What 0.5.14 does with these
+## What the mod does with these
 
 It uses them to rate your cards, highlight the pick, tell you when to re-roll and mark your ability points. [Mod How It Works](Mod-How-It-Works) goes through it.
 
@@ -54,16 +54,6 @@ It uses them to rate your cards, highlight the pick, tell you when to re-roll an
 - Cards are dealt over about a second. All three are up once the third card loses its `reveal` class.
 - If a card is built from an item you own, picking it uses up that item and you get a different one of the same tier in any category. I've seen Spirit Lifesteal turn into Enduring Speed, Extra Spirit into Melee Lifesteal and Compress Cooldown into Battle Vest.
 
-## What it reads
+## More
 
-While you play, the mod reads what's already on your screen through the game's HUD. That's your hero, the enemy heroes, the names on the three cards, the round, how many re-rolls you have, the items you own and your ability points. It doesn't read the game's memory or files, and it won't click or pick anything for you.
-
-It doesn't send anything anywhere. Mods like this can't make web requests, so all the item data comes packed inside the mod.
-
-## How it was built
-
-I had [Claude Code](https://claude.com/claude-code) write the code. I came up with how the mod should work, decided what went in and tested it in my own matches. You can see all the changes in the [commit history](https://github.com/Gidntsquia/deadlock-street-brawl-helper/commits/main).
-
-## Is it fair?
-
-You get the same three cards you'd get without it. The mod helps you pick the way good players already pick, and you could learn all of it yourself by playing enough. Street Brawl is mostly a for-fun mode anyway. I like the mod for trying a hero I've never played, since I don't have to know the right items or ability order yet.
+[Mod About](Mod-About) covers what the mod reads, how it was built and whether it's fair.

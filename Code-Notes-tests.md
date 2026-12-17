@@ -75,6 +75,7 @@
 
 - `call.test.ts` `a win table that favours a card the old fit did not`: the set is scored by the older pick model's table (data/fit-table.json) to find its first card, then a made win table gives another card the highest value and `callFor` must return that card.
 - `call.test.ts` `the same set gives the same call twice`: the deals are seeded by round, choice and the held ids.
+- `call.test.ts` `the deal estimate of a set is computed once`: another set is called first so the count starts from a miss; the redraw adds a bonus name to one card, which must not compute again, and its call is then compared with one computed afresh after the cache was replaced.
 
 ## src/draft/core/__tests__/card-deal.test.ts
 
@@ -123,3 +124,18 @@
 - `call.test.ts`: the re-roll test replaces the keep values with a very high and a very low table to see the call flip on the same set, then checks the shipped values against the logged gap: the keep value is the fitted one, or the lower of it and 0 on a set with no `++` or `+++` card. The no-good-card test takes a logged set with a pick gap above 0 under a very high keep table: with a flat win table no card has a good sign and it is re-rolled at keep 0; with a win table that makes one card `++` the same set is held by the high keep value. The two-re-roll test reads `keepValue` on sets 2 and 3. The standard-error close-mark test passes no pick table, the only case that margin is used in. The band tests take the shipped pick table's order of a logged set and a made-up win table: round 1 has five rounds left, so a band of 0.37; a made table's value counts five times. The part test owns a component of an offered item and checks main less part plus bonus.
 - `repair.test.ts`: a set whose option slot holds a bonus id gets the bought main item back; a set with a zero slot or tiers two apart is marked `bad`.
 
+## src/draft/core/__tests__/bonus-value.test.ts
+
+- The may-ask cases are the five ways an ask can go: the bonus card's own slot revealed, a tooltip already open, a tooltip name that did not change, a tooltip naming a card of the set (refunded, no try spent), and the tries used up.
+
+## scripts/build/__tests__/bundle-data.test.ts
+
+- Guards that the packed data holds only the fields a shipped script reads; a field read in `src/` and missing from the pack shows here before it shows as a blank in a match.
+
+## scripts/check/__tests__/comments.test.ts
+
+- The limit under test is 1 comment a file of at most 2 lines; consecutive `//` lines count as one comment.
+
+## scripts/report/__tests__/marks.test.ts
+
+- Reads the `SBH bonusowned` line into the draft that picked the unread bonus card.

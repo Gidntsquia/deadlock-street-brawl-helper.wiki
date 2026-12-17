@@ -30,13 +30,6 @@
 - `ability-orders.ts` `scoreRow`: each round is scored on the picks before its first point, which is what the mod has seen when that point is about to be bought.
 - `ability-orders.ts` `agreementOf`: scored on high-elo matches from FIRST_TEST on. A round is a hit when the pills marked at its first purchase equal the pills bought with its points; `pipPlan` and `orderPlan` are scored on the same rounds. An order picked by round wins is not picked to agree, so this number is reported and does not choose.
 
-## scripts/train/calls-proof.ts
-
-- `calls-proof.ts` `BEFORE`: data/calls-before.json: the calls of the release before this one on every proof set (packed, null where it made none), on the logged drafts (`logged`, and `drafts`: every logged draft line with that release's call, tie and scores, read by rounds/report.ts), and a hash of the proof sets' keys. It was made by running that release's code from a git worktree on the reads `--reads <file>` writes; the proof stops when the hash does not match today's sets. When a release's first attempt leaves the call unchanged, the file is written from that tree instead, before the call changes. `proofKey` (sets.ts) is the key the hash is made of; report/fresh-page.ts uses it to find a set's place in `calls`.
-- `calls-proof.ts` `proofRows`: every set of the frozen, fresh and New Test matches in a fixed order, re-rolled sets included, because the re-roll agreement needs them.
-- `calls-proof.ts` `logReplay`: replays every draft line of every saved log: no call may be take with the pick gain above the keep value, and it counts the sets whose runner-up carries the close mark.
-- `calls-proof.ts` `main`: the call is now made from round wins, not from what high-elo players kept, so agreement with those players is a description of the call, not a target. Each check that is not met is printed as reported and not enforced, and the script exits 0.
-
 ## scripts/train/fit-pairs.ts
 
 - `fit-pairs.ts` `MIN_PAIR_SETS`: Fit sets a pair term must be offered in to get a weight.
@@ -44,17 +37,17 @@
 
 ## scripts/train/fit-sets.ts
 
-- `fit-sets.ts`: everything that turns a replay row into the fit's inputs. It is its own file because `loop-score.ts` caches the feature sets under a hash of this file, src/draft/core, vendor/app and the drafts file: a change to the fit itself (fit-pairs.ts, fit.ts, fit-tables.ts) leaves the cache good, a change here or in the mod's reading rebuilds it (about 2 min on 3 processes).
+- `fit-sets.ts`: everything that turns a replay row into the fit's inputs, apart from the fit itself (fit-pairs.ts, fit.ts, fit-tables.ts).
 - `fit-sets.ts` `MOD_INPUTS`: a card's x is the shipped fit's inputs, then the two new inputs the mod could read, then game time and the rare flag, which the mod does not read.
 - `fit-sets.ts` `XCard`: `pairs` are named `e<enemy hero>|<card>` and `o<owned item>|<card>`.
 - `fit-sets.ts` `XSet`: `kept` is the kept card's place, -1 when it is not known.
-- `fit-sets.ts` `xCards`: starts from the mod's own reading (`pairedCardsOf` in src/draft/core/fit-table.ts) so the candidates score what ships; `min` and `rare` come from the replay only.
+- `fit-sets.ts` `xCards`: starts from the mod's own reading (`fitCardsOf` in src/draft/core/fit-table.ts) so the candidates score what ships; `min` and `rare` come from the replay only.
 - `fit-sets.ts` `fitSetOf`: the rule call is made with rerolls 0 because the rule rows do not depend on the re-roll deal; the inputs still carry the set's real re-roll count.
 
 ## scripts/train/fit-tables.ts
 
 - `fit-tables.ts` `main`: `npm run qualifying`: fits the pick model on old-window Fit sets as `npm run drafts:read` repaired them and writes data/fit-table.json with its facts (counts, L2, pair scale, tie margin, iterations, keep-set counts). The refit always ships. Matches after Dec 10 are never part of Fit.
-- `fit-tables.ts` `fitRecipe`: the one fit both `npm run qualifying` and `npm run loop:score` make.
+- `fit-tables.ts` `fitRecipe`: the one fit `npm run qualifying` makes, also for the margin bins.
 - `fit-tables.ts` `converged`: fits with the iteration cap doubled until L-BFGS stops before the cap, and logs `converged after I iterations, cap C`.
 - `fit-tables.ts` `keepValues`: the keep values of `keepValue` (src/draft/core/call.ts), per round, from the pick gap (`replayGap`) of every Fit set with a re-roll left: set 3's is 0; set 2's is the mean of max(0, gap) over set-3 sets; set 1's is the mean of max(gap, set 2's value) over set-2 sets. The gaps come from the model fitted on the same sets.
 - `fit-tables.ts` `workPart`: the table is written once without keep values so the workers that compute the gaps read the new fit, then again with them.
@@ -68,38 +61,6 @@
 - `fit.ts` `LossSets`: `ow` is where the input weights start in x.
 - `fit.ts` `fit`: a conditional logit where a card's utility is its strength on the hero plus its strength across heroes plus weighted context inputs; weights are rounded at the steps the mod carries, so the table scored is the table shipped.
 - `fit.ts` `tiedTop`: cards equal to the highest utility at 2 decimals are tied for first.
-
-## scripts/train/loop-score.ts
-
-- `loop-score.ts` `main`: `npm run loop:score`. It scores HEAD and prints the score as the last line; exit 0 always.
-- Y1: the shipped call on the old-window Fit replay sets, in 5 folds by rank of the match id mod 5. The win table is fitted on public rounds with these matches left out, so no fold refit is needed and every fold is called by the one shipped table. No re-roll deal runs for Y1; the first card does not depend on it.
-- Re-roll agreement: `callFor` on 1,000 fold-0 sets with a re-roll left (seed 14), a set counting when the player re-rolled or kept a card. Deals are seeded per set, so two commits see the same deals.
-- `resultOf`: the per-set results go to build/loop-score/<commit>.json and a stored commit is never scored twice. A tree with uncommitted changes is scored into `uncommitted.json` and pairs with HEAD.
-- `reference`: the nearest ancestor with a stored result. score = reference score + dY when |dY| is at least 2 paired SE + dR when |dR| is at least 2 paired SE.
-- `guardFaults`: `--guard` prints each check that fails (SCORE_FILES or the drafts file changed since the start commit, re-roll called on under half or over twice the players' share, the win table file over 40,000 bytes) as reported and not enforced. Agreement with high-elo players no longer decides what ships; the win table is judged by `npm run win:report`.
-- Frozen and fresh Test are never read here.
-
-## scripts/train/loop-stats.ts
-
-- `loop-stats.ts` `clusterRate`: a share over sets with a bootstrap SE of 200 resamples of whole matches (sets of one match are not independent).
-- `loop-stats.ts` `pairedGain`: the difference per set on the rows both commits scored; pairing is what brings the SE of a Y1 gain from about 0.3 to under 0.1.
-- `loop-stats.ts` `slicesText`: the Capture file `slices.md`, read before each round to pick hypotheses: Y1 by round, tier of the kept card, margin, Enhanced and hero, re-roll agreement by round and by what the player did, each with its set count and its gain over the reference.
-
-## scripts/train/named.ts
-
-- `named.ts`: `npm run named`. data/named-calls.json holds the sets the user named a call on, each with the calls he accepts, and no account id. Each is replayed under every seed of `seeds`; a call passes only when all seeds give an accepted call. An entry with `firm` also misses when any card is marked close (he said firmly or only). An entry with `held` is left out of the run and scored only by `npm run named -- --held`, which is run once, when the loop has ended; no change to the call is chosen on those. The last line is `misses: <n>`, the loop's metric, and a miss exits 1; with `--score` it exits 0 whatever the count, because the judged loop reads the number and treats a failing metric command as broken. `source` says where the set came from: `Fresh <n>` entries are the drafts of the 0.5.18 fresh page, by its numbers, and `0519 draft <n>` those of the 0.5.19 page; a draft he did not fault accepts what that release called.
-
-## scripts/train/proof-stats.ts
-
-- `proof-stats.ts` `Packed`: [item ids tied for first, the tie's second card or -1, 1 for a re-roll call, the scores in cents].
-- `proof-stats.ts` `SLICES`: the two kinds of set the research found the call weakest on; a set is put in a slice by the new call's scores for both columns.
-- `proof-stats.ts` `calibration`: per group the mean predicted keep share (softmax of the fitted scores) against the share kept, with the SE of the kept share.
-- `proof-stats.ts` `rerollAgreement`: on sets with a re-roll left: how often the call (re-roll or not) is what the player did; `never` is the same for a caller that never re-rolls.
-
-## scripts/train/proof-text.ts
-
-- `proof-text.ts` `proofText`: `failed` lists each check the numbers miss; calls-proof.ts prints them and exits 0.
-- `proof-text.ts` `table`: a markdown table; rounds/report.ts writes its tables with it.
 
 ## scripts/train/qualifying-players.ts
 
@@ -205,7 +166,6 @@
 - `stats.ts` `pairedGap`: mean per-round loss difference with an SE over matches.
 - `report.ts` `heldOut`: reads Held-out, once per report: the full model against a hero-only model (hero-by-round, score lead and player terms, fitted at the same L2), with ten equal-count calibration bins.
 - `report.ts` `offerSlope`: on the replay drafts, per item: x is the mean, over sets offering it, of the item's win value less the best other card's, y is the match-win rate of players offered it less that of players not offered it; the slope is weighted by offers and its SE comes from 400 Poisson resamples of matches. Being offered a card is dealt, not chosen, so the gap is not the player's taste.
-- `report.ts` `differing`: every logged draft line replayed with the shipped call against `drafts` of data/calls-before.json.
 - `orders.ts` `expectedRate`: a player's round-win rate in their other Fit matches, shrunk towards 50% by 20 rounds; an order's player-adjusted rate is 50% plus its round wins less the sum of its players' expected rates, per round.
 - `orders.ts` `WIN_ORDER_MIN`: 2,500 Fit matches with the full order, the plan's floor.
 

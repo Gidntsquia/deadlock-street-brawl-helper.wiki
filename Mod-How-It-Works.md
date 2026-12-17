@@ -1,32 +1,16 @@
 # Mod How It Works
 
-The mod is made of files for Panorama, which is the game's UI system, packed into one vpk. It adds to the Street Brawl item pick screen. A script there reads the cards off the HUD, scores them and draws the ratings. Nothing runs outside the game. This page is for version 0.5.18.
+The mod is made of files for Panorama, which is the game's UI system, packed into one vpk. It adds to the Street Brawl item pick screen. A script there reads the cards off the HUD, scores them and draws the ratings. Nothing runs outside the game. This page is for version 0.5.21.
 
-## What 0.5.18 does
+## What it does
 
-- Puts a letter and a sign above each card and highlights the one to take. The one to take is the card with the highest win value.
+- Puts a letter and a sign above each card and highlights the one to take. Among the cards close to the highest win value, that's the one high-elo players keep most often.
 - Breaks down a card's win value when you hover it, including what a card costs you when it uses up an item you own.
-- Shows a gold `RE-ROLL THIS SET` label when you should re-roll. That call comes from what strong players kept and re-rolled. Since 0.5.20 a set with no card marked `++` or `+++` is re-rolled whenever a fresh set is likely to bring a card those players keep more.
+- Shows a gold `RE-ROLL THIS SET` label when you should re-roll. That call comes from what strong players kept and re-rolled. A set with no card marked `++` or `+++` is re-rolled whenever a fresh set is likely to bring a card those players keep more, and a set whose best card is `++` or `+++` is never re-rolled.
 - Marks the ability points to buy, in the order that wins the most rounds on your hero.
 - Suggests what to imbue.
 
-## What it reads
-
-While you play, the mod reads what's already on your screen through the game's HUD. That's your hero, the enemy heroes, the names on the three cards, the round, how many re-rolls you have, the items you own and your ability points. It doesn't read the game's memory or files, and it won't click or pick anything for you.
-
-It doesn't send anything anywhere. Mods like this can't make web requests, so all the item data comes packed inside the mod.
-
-[Mod What A Script Can Read](Mod-What-A-Script-Can-Read) has the full list of where each of these comes from.
-
-## How it was built
-
-I had [Claude Code](https://claude.com/claude-code) write the code. I came up with how the mod should work, decided what went in and tested it in my own matches. You can see all the changes in the [commit history](https://github.com/Gidntsquia/deadlock-street-brawl-helper/commits/main).
-
-The build also unpacks the finished vpk and fails if it doesn't match the code in the repo.
-
-## Is it fair?
-
-You get the same three cards you'd get without it. The mod helps you pick the way good players already pick, and you could learn all of it yourself by playing enough. Street Brawl is mostly a for-fun mode anyway. I like the mod for trying a hero I've never played, since I don't have to know the right items or ability order yet.
+[Mod About](Mod-About) covers what the mod reads, how it was built and whether it's fair.
 
 ## What is in the vpk
 
@@ -34,13 +18,13 @@ You get the same three cards you'd get without it. The mod helps you pick the wa
 | --- | --- |
 | `panorama/layout/dashboard.vxml_c` | The menu layout plus one line top left: `SB helper <version> loaded` |
 | `panorama/layout/citadel_item_draft_panel.vxml_c` | The draft layout plus the mod's panels (plates, veils, glows, the re-roll plate, one text line, the hover box) and the draft script |
-| `panorama/scripts/sb_helper_draft.vjs_c` | The draft script (7.5 MB): the scoring code bundled by esbuild with slimmed data for all 44 heroes, the fitted table, the ability orders, the item pictures and the build model |
+| `panorama/scripts/sb_helper_draft.vjs_c` | The draft script (5.6 MB minified, 6.9 MB in the plain zip): the scoring code bundled by esbuild with the data fields it reads for all 44 heroes, the two fitted tables, the ability orders and the item pictures |
 | `panorama/layout/tooltips/citadel_tooltip_mod_details.vxml_c`, `popups/popup_sell_max_items.vxml_c`, `hud_quickbuy_entry.vxml_c` | The game's layouts plus the names script |
 | `panorama/scripts/sb_helper_names.vjs_c` | Stores each item name the tooltip, sell popup or quickbuy row shows, for owned items the grid icon cannot name |
 | `panorama/layout/popups/popup_activated_ability_selection.vxml_c`, `panorama/scripts/sb_helper_imbue.vjs_c` | The imbue picker's layout plus a script that fills the suggested ability's option in the game's ability point colour |
 | `panorama/styles/sb_helper.vcss_c` | The stylesheet |
 
-The vpk is 7.5 MB (2.6 MB zipped). Nothing is added to a card and no listener sits on a card.
+The vpk is 5.7 MB (2.5 MB zipped). Each release also has `sb-helper-<version>-plain.zip`, the same mod with readable scripts at 7.0 MB (2.6 MB zipped), for when the minified one doesn't load. Nothing is added to a card and no listener sits on a card.
 
 ## One draft, step by step
 
@@ -85,6 +69,8 @@ The numbers are in logits of round-win chance, at 2 decimals. Near an even round
 | `Rounds left` | how the item does on any hero in this round and the later ones, plus the enhanced part and the enemy heroes |
 | `Uses up` | only on a card built from an item you own: the value of the item you lose |
 | `Bonus` | only on such a card: the value of the free item you get back, the named one when the game shows it and the average free item of that tier when it doesn't |
+| `Pick value` | how often high-elo players keep this card in that spot, 0.00 on the most kept card of the set |
+| `Behind on win value` | the card is more than 0.074 for each round left under the best one, so it's out |
 
 Later rounds count less the fewer matches get that far, so the `Rounds left` row is weighted by how many matches at your round reach each later round.
 
@@ -110,15 +96,13 @@ The same set of cards always gives the same numbers. If the mod has no pick tabl
 
 ## Ability points
 
-The mod marks the ability points you have to spend this round (you get 6, 6, 5, 5 and 10) using the most common order high-elo players use on your hero. The marks stay until you buy them. If you buy something out of order, it skips that and keeps going. `npm run abilities` is what works out the orders.
-
-I checked this against 31,611 later matches. Players bought exactly the marked points in 37.1% of rounds. The older way, from before 0.5.13, got 53.3%, but I kept the fixed order since it gives you one plan for the whole match.
+The mod marks the ability points you have to spend this round (you get 6, 6, 5, 5 and 10). It uses the order that wins the most rounds on your hero, among the orders played in 2,500 or more matches. A hero with no such order gets the most common order of high-elo players. The marks stay until you buy them. If you buy something out of order, it skips that and keeps going. `npm run abilities` is what works out the orders.
 
 ## What else it draws
 
 - Enhanced cards have `Enhanced` at the end of their rating.
 - Imbue items show `Imbue: <n> <ability>`, which is the ability that item wins the most on for your hero. It's also highlighted in the ability picker.
-- Some cards use up an item you own and give you another one, shown as a small picture. The mod opens that picture's tooltip behind the scenes to get the name. Until then it uses the average of what it could be.
+- Some cards use up an item you own and give you another one, shown as a small picture. The mod asks the game for that picture's tooltip as soon as the card lands, wherever your cursor is, and reads the name from it. Until then it uses the average of what it could be. A pick made within about 150 ms of the card landing can be too quick for the name.
 - If it can't tell what hero you're on, it says `Hero not read` and shows no ratings.
 - If it can't match a card to an item, that card gets a grey `?`, the pick is made between the other two, and it won't call a re-roll.
 
@@ -137,13 +121,12 @@ There are 20 items that share icons. If none of these work for one, the advice u
 
 Replays record the three cards each player saw and which one they took. `npm run drafts:fetch` collects those from high-elo Street Brawl matches using deadlock-api. High elo here means a badge of 70 or higher, or a 55% or better Street Brawl win rate over at least 100 games, plus at least 10 games on the hero.
 
-The model is fitted on the older matches and tested on newer ones it never saw. `npm run yardstick` checks how often each way of scoring ranks the card the player took first.
+The pick model is fitted on the older matches and tested on newer ones it never saw. `npm run yardstick:full` counts how often the mod's call is the card the player kept. `npm run yardstick` is the quick version: it calls 300 stored test sets and fails if any call changed.
 
-| Scorer | Test sets (12,038) | Fresh sets (6,181) |
+| What's counted | Test sets (12,038) | Fresh sets (6,181) |
 | --- | --- | --- |
-| A random card | 34.7% | 34.8% |
-| The rule score alone | 58.8% | 59.5% |
-| The shipped model | 70.3% | 71.4% |
+| The kept card is the mod's call | 70.7% | 71.0% |
+| The kept card is the call or its close second | 75.5% | 76.0% |
 
 The fresh sets are from matches played after the test sets were picked.
 
@@ -153,8 +136,8 @@ The fresh sets are from matches played after the test sets were picked.
 
 ## The log and the report
 
-The mod writes lines starting with `SBH` to `console.log` for things like drafts, picks, re-rolls and hovers. I'm keeping them until the full release. Since 0.5.14, a `draft` line has the re-roll box's `best` and `expected` on the same scale as the cards, the number of `deals`, and the rule's versions as `poolBest` and `poolExpected`.
+The mod writes lines starting with `SBH` to `console.log` for things like drafts, picks, re-rolls and hovers. I'm keeping them until the full release. A `draft` line has the re-roll box's `best` and `expected` on the same scale as the cards, the number of `deals`, and the rule's versions as `poolBest` and `poolExpected`. A `bonusask` line says how each try to read a bonus item's name ended, and a `bonusowned` line names the item you got when the name wasn't read before you picked.
 
 - `npm run log:watch` follows the log while you play.
-- `npm run report` replays each draft using the version that logged it and writes `REPORT.md`.
-- `npx tsx scripts/boxes-page.ts <saved log>` draws all the hover boxes and checks that `Best card now` matches the suggested card.
+- `npm run report` replays each draft of the current rules, reads the calls of older builds from `data/old-log-calls.json` and writes `REPORT.md`.
+- `npx tsx scripts/report/boxes-page.ts <saved log>` draws all the hover boxes and checks that `Best card now` matches the suggested card.

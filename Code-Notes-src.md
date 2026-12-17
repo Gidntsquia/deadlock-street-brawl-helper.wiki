@@ -20,20 +20,25 @@
 - `bonus-value.ts` `BonusAdjust`: `rows` cents are hundredths of a point; `cands` lists each item an unnamed bonus can be with what it adds over the average the score counts.
 - `bonus-value.ts` `bonusAdjust`: a card built from an owned item uses it up and the game gives one item of its tier in its place, so the card is worth the bonus score less the used-up item's. With fewer bonus pictures than owned parts, the highest tier part is the one used up; a missing engine score is a fault, not a zero.
 - `bonus-value.ts` `bonusFromTip`: a tooltip name counts as the bonus only when it is a draftable item, none of the three cards, and not owned.
-- `bonus-value.ts` `bonusTarget`: `got` holds the names read so far by position; the answer is the first picture with no name and tries left.
+- `bonus-value.ts` `ASK`: `waitMs` is how long one ask waits for the tooltip, `gapMs` the pause after any ask ends, `tries` the asks per picture and also the refunded asks per picture.
+- `bonus-value.ts` `bonusTarget`: `got` holds the names read so far by position; the answer is the first picture of a landed card with no name, tries left and refunds left. Only the bonus card's own reveal counts, so a late third card does not hold the ask back.
+- `bonus-value.ts` `bonusAsk`: the whole rule of an ask as one move per tick. An open tooltip of the player never blocks a start: `tipBefore` is the tooltip name at the tick the mouseover is sent, and a name counts only when it differs from it and passes `bonusFromTip`. A tooltip that changes to a card of the set means the player's cursor took the tooltip back, so the ask ends at once and is refunded. A refund spends no try, but refunds are capped like tries, because the names script hides the tooltip while an ask runs and an uncapped retry would blank the tooltip of a card the player keeps pointing at.
 
 ## src/draft/core/call.ts
 
 - `call.ts` `REROLL_DEALS`: the number of dealt re-rolls behind the re-roll numbers.
-- `call.ts` `callFor`: the rule call supplies the plates (names, reads, notes). The take and the close mark come from the win values (`cardValue`) and the pick model's utilities of the held cards (`Held.u`, data/fit-table.json); the re-roll call comes from the pick model. `Held.near` is the round's set-1 keep value, read with `keepValue` at choice 1 and no re-roll count. With no win table, or fewer than two read cards (`PAIR`), the rule call stands and no plate has model rows (`box` null).
+- `call.ts` `callFor`: the rule call supplies the plates (names, reads, notes). The take and the close mark come from the win values (`cardValue`) and the pick model's utilities of the held cards (`Held.utility`, data/fit-table.json); the re-roll call comes from the pick model. `Held.near` is the round's set-1 keep value, read with `keepValue` at choice 1 and no re-roll count. With no win table, or fewer than two read cards (`PAIR`), the rule call stands and no plate has model rows (`box` null).
 - `call.ts` `readCall`: with one card unread, or one the win table lacks, the take is the better of the two read cards by win value; that plate keeps its rule plate (`?`, no box) and no re-roll is called, since the pick gap needs the whole set. The judged loop asked for this: a set with a strong card on offer got no call at all because one slot could not be read.
 - `call.ts` `winCall`, `GOOD_SIGNS` (win-table.ts): a set whose best card has the sign `++` or `+++` is never re-rolled, whatever the pick gap. The judged loop asked for this: on set 3 the keep value is 0, so any positive pick gap re-rolled away a card the plate itself marked good. The re-roll box still prints the pick gain and the keep value. A set in which no card has one of those signs is re-rolled on any pick gap above 0: its keep value is the lower of the fitted one and 0, and `keep` in the call and the box is that value, so the box's last line agrees with the call. The user named a round-1 set of three `+` cards a re-roll that the fitted keep value held; a judged loop on his named calls kept this rule (the two other tries: the same plus an expected best win value above the best now, which tied, and that without the pick gap, which missed two named calls). No number was added.
 - `call.ts` `orderOf`: the band rule. A card is behind when its win value is under the best win value less BAND_PER_ROUND times the rounds left (6 less the round). The take is the card with the highest pick utility among those not behind, the higher win value on equal utilities. The win model cannot tell cards inside the band apart (its misfit a round on Tune is 0.037 logit, and the band is twice that), so there the kept card of strong players decides; outside it the win value does. The second card is the next pick utility inside the band and is close when it is within `Held.near` of the take's: a gap that small is one a strong player would not spend a re-roll on. With no pick utilities (no pick table, or a card unread) the take is the highest win value and `closeTo` marks the runner-up.
-- `call.ts` `winCall`: the re-roll block (`GOOD_SIGNS`) reads the sign of the best win value, not of the take. A re-roll call names no close card. `heroTier` is the plain card's win value on the hero, logged as before. A plate's `bonus` is the part and bonus net of a card that uses up an owned part, null otherwise. The box of a card behind the band ends with `Behind on win value`; the `Pick value` row is the card's pick utility less the highest of the set, so the card strong players keep most reads 0.00. Plate signs stay the win value's.
+- `call.ts` `winCall`: the re-roll block (`GOOD_SIGNS`) reads the sign of the best win value, not of the take. A re-roll call names no close card. `onHero` is the plain card's win value on the hero, logged as before. A plate's `bonus` is the part and bonus net of a card that uses up an owned part, null otherwise. The box of a card behind the band ends with `Behind on win value`; the `Pick value` row is the card's pick utility less the highest of the set, so the card strong players keep most reads 0.00. Plate signs stay the win value's.
 - `call.ts` `closeTo`: used only when the set has no pick utilities (a card unread, or no pick table). The runner-up is close when it is within the pair's own standard error, the root of the two cards' squared bootstrap spreads (data/win-se.json), which treats the two as independent. Without that table the win table's `tie` is the margin.
 - `call.ts` `pickGap`: the pick model's utility of the best card of each dealt set, averaged over the dealt sets, less the utility of the best card held. It is the gain a strong player would see in a re-roll, in the pick model's units.
 - `call.ts` `keepValue`: the call is re-roll when `pickGap` is above the keep value of the round and set. The keep values are fitted (`keepValues`, scripts/train/fit-tables.ts) as the value of the choices still to come: 0 on the last set, since nothing follows it; on set 2 the mean gain of a re-roll on set 3; on set 1 the mean of the better of a re-roll on set 2 and that set's own keep value. With two re-rolls left sets 2 and 3 use 0, because a re-roll spent there still leaves one for each later set. No pick table or no keep values: never re-roll.
-- `call.ts` `dealtSets`: deals the set again REROLL_DEALS times on the game's draw. The seed is `Extras.seed` plus the round times SEED_PER_ROUND plus the choice times SEED_PER_CHOICE plus the held ids, so one set gives the same numbers on every run and two sets of a match do not share deals. `npm run named` passes seeds 1 to 10 to see that a call does not hang on one deal.
+- `call.ts` `dealtSets`: deals the set again REROLL_DEALS times on the game's draw. The seed is `Extras.seed` plus the round times SEED_PER_ROUND plus the choice times SEED_PER_CHOICE plus the held ids, so one set gives the same numbers on every run and two sets of a match do not share deals.
+- `call.ts` `estimateOf`: the dealt sets, their best win values and their mean best pick utility are kept for the last set only. The key is the reads without the bonus reads (card names and Enhanced, round, set, re-rolls, owned, enemies), the seed, and the identity of the input, grades and tables, so a redraw of the same set (a bonus name read, a hover) computes nothing again and a new set replaces the entry. `estimates.made` counts the computations for the test.
+- `call.ts` `pickGap`: the pick gain of one set without the cache, for the report's replay under several seeds.
+- `call.ts` `keepValue`: 2 is the last set with a fitted keep value and 3 the last set of a round; `unpackFit` refuses a keep table without both columns, so no fallback is read here.
 - `call.ts` `winOdds`: the win-value numbers of the re-roll box (best now, expected best, chance of a better card). They are shown, not decided on.
 - `call.ts` `shown`: values leave the call at 3 decimals of a logit, the table's own step, so a logged value is the value the call compared.
 
@@ -62,12 +67,11 @@
 - `fit-table.ts` `pair`: terms named `e<enemy hero>|<key>` and `o<owned item id>|<key>`, added when that hero is an enemy or that item is owned; a table with it reads PAIRED_FIT_INPUTS inputs.
 - `fit-table.ts` `FIT_REROLLS`: three states of re-rolls left: none, 1, 2 or more.
 - `fit-table.ts` `FIT_INPUTS`: counts the context inputs: the rule rows (ROW_KEYS), tier by round, tier by re-rolls left, and owned items in the card's category.
-- `fit-table.ts` `PAIRED_FIT_INPUTS`: a table with pair terms reads two more inputs: the card's tier and its rule score, each minus the best among the other offered cards.
+- `fit-table.ts` `PAIRED_FIT_INPUTS`: after the FIT_INPUTS come the card's tier and rule score, each minus the best among the other offered cards (`ABOVE_THE_OTHERS`), the card's tier on set 2 and on set 3 (`CHOICES`), and the count of owned Enhanced items times the tier and times whether the card is Enhanced (`ENHANCED_OWNED`).
 - `fit-table.ts` `ItemInfo`: the category is weapon, vitality or spirit.
 - `fit-table.ts` `FIT_TERM_STEP`: the pick table's card, hero and pair terms are packed at 2 decimals, the rest at `FIT_STEP`. At 4 decimals the vpk was 20,004 bytes over its cap; at 2 the calls of the 30 capture drafts and the named calls are the same and the pick gain moves by at most 0.01. The keep values were computed from the 4-decimal fit.
-- `fit-table.ts` `cardsOf`: null when a card is unread or the rule could not score it.
-- `fit-table.ts` `pairedCardsOf`: the two extra inputs are 0 for a lone card; also null when a card is unread or unscored.
-- `fit-table.ts` `PackedFit`: `card` is a flat list of card number and value; a card number is 2 x (index into ids) + 1 for enhanced, stored as its step from the one before. Values and `w` are ten-thousandths, `mean` and `sd` millionths.
+- `fit-table.ts` `fitCardsOf`: the two extra inputs are 0 for a lone card; also null when a card is unread or unscored.
+- `fit-table.ts` `PackedFit`: `card` is a flat list of card number and value; a card number is 2 x (index into ids) + 1 for enhanced, stored as its step from the one before. Values and `w` (the fitted `weights`; the packed key keeps its letter because data/fit-table.json is written with it) are ten-thousandths, `mean` and `sd` millionths.
 - `fit-table.ts` `roundFit`: the fit rounds its table to the packed steps before it is scored, so the packed table is the scored one.
 - `fit-table.ts` `keep`: per round, the keep value used on set 1 and on set 2 (set 3 is 0), in ten-thousandths; see `keepValue` in call.ts.
 - `fit-table.ts` `enemy`: the pair terms per enemy hero id and per owned item id, each a list shaped as `card`.
@@ -110,8 +114,8 @@
 - `plate-text.ts` `modelRows`: the box's three rows in hundredths of a logit: `Win value` is the card's score, `On this hero` the hero-item term over the rounds left, `Rounds left` the rest of the score over the same rounds (the item's round terms, the Enhanced term and, when the table has them, the term against the enemy heroes), written as the score less the hero row so the box adds up after rounding. Both rows are rounded from the value at 3 decimals (`shown`), the same value the re-roll box's `Best card now` is rounded from, so the two never differ by a hundredth. Nothing in the box is a count or rate of other players.
 - `plate-text.ts` `PICK_ROW`: with a pick table the box and the `SBH draft` line's model rows end with `Pick value`: the card's pick utility less the highest of the set, so the most kept card reads 0.00 and the rest are negative. It is not part of the win value and the rows above it still sum to it.
 - `plate-text.ts` `plateCells`: a plate shows its sign and, on an Enhanced card, the word; an unscored card shows `?`.
-- `plate-text.ts` `tipLines`: a plate with a box shows the box alone; without one (the rule call stands) the close-call and re-roll notes go above the rule rows, other notes below.
-- `plate-text.ts` `points`: the minus is U+2212, the character the app's `formatSigned` writes.
+- `plate-text.ts` `ruleHover`: the hover lines of a plate the rule call made: the close-call line (`lead`) above the rule rows, other notes below. A win-value plate's `hover` is its box, made in `winCall`.
+- `plate-text.ts` `amount`: the one number format of the boxes, 2 decimals; the minus is U+2212, the character the app's own boxes use; `plus` asks for a sign on a gain.
 - `plate-text.ts` `draftLog`: feeds the `SBH draft` line the report reads: per card every hover row with its value, the card marked beside the take, and the two numbers of the re-roll rule.
 - `plate-text.ts` `pipsLog`: feeds the `SBH pips` line: points handed out by this round, points spent, the budget the marks share, and each mark's cost.
 - `plate-text.ts` `rerollLines`: `Gain` is worked out from the two numbers as shown so the box adds up; with no re-roll numbers the box has no lines. `Better card` is the share of deals that beat the best now, so it can be over half while `Gain` is below zero.
@@ -142,8 +146,8 @@
 ## src/draft/core/sequence-model.ts
 
 - `sequence-model.ts` `Token`: an item id (positive) or an ability point as -(ability * 3 + tier), ability 0-3, tier 1-3. The model is a one-layer GRU per hero trained by scripts/train/train.py; here it only runs forward.
-- `sequence-model.ts` `q`: int8 weights in base64, tensors in this order: emb (V+1 x E, row V starts a match), wih (3H x E), whh (3H x H), bih (3H), bhh (3H), wout (V x H), bout (V).
-- `sequence-model.ts` `HeroModel`: `s` holds one scale per tensor (weight = int8 * scale); `abilities` says whether the hero's training rows held ability points.
+- `sequence-model.ts` `weights`: int8 weights in base64, tensors in this order: emb (V+1 x E, row V starts a match), wih (3H x E), whh (3H x H), bih (3H), bhh (3H), wout (V x H), bout (V).
+- `sequence-model.ts` `HeroModel`: `scales` holds one scale per tensor (weight = int8 * scale); `abilities` says whether the hero's training rows held ability points.
 - `sequence-model.ts` `ModelFile`: `version` is the trained file's own and is not packed into the mod; a token's index in `tokens` is its output row.
 - `sequence-model.ts` `int8Of`: decodes base64 by hand because Panorama's script has no atob.
 - `sequence-model.ts` `stepGru`: uses PyTorch's gate order r, z, n.
@@ -163,7 +167,8 @@
 - `types.ts` `BonusRead`: the game gives the bonus item with the pick, in place of an owned item the card is built from; `name` is '' when the item is a picture only.
 - `types.ts` `rerolls`: null when the label did not read.
 - `types.ts` `seq`: this match's picks in order, items and ability points; absent means no build fit.
-- `types.ts` `grade`: the item's letter on the hero played (`winLetters`); `-` when the table lacks the item, `?` when the rule call stands. `general` is the all-hero letter, logged as `grades`.
+- `types.ts` `grade`: the item's letter on the hero played (`winLetters`); `-` when the table lacks the item, `?` when the rule call stands. `ruleGrade` is the all-hero letter, logged as `grades`.
+- `types.ts` `Plate`: `rows` and `notes` are what the log line carries; `lead` holds the lines that go above the rows (close call, re-roll chance); `values` the box as numbers in cents; `hover` the lines the tooltip shows. `look` is `plain` only when the rule call stands with no take.
 - `types.ts` `sign`: one of the win table's five signs, or `?` when the rule call stands.
 - `types.ts` `ModelRow`: `cents` are hundredths of a logit of round-win chance.
 - `types.ts` `gain`: null with no re-roll left or an unread card; `best`, `expected`, `chance` and `deals` are null with no win table or no deal.
@@ -201,11 +206,10 @@
 ## src/draft/panorama/bonus-tooltip.ts
 
 - `bonus-tooltip.ts` `bonusTips`: keyed `key:slot` per card of a set; holds the bonus item names the game's tooltip showed for that card.
-- `bonus-tooltip.ts` `askTries`: asks sent per bonus picture, keyed `key:slot:n`.
-- `bonus-tooltip.ts` `ASK_MS`: with the two constants after it: how long one ask waits for the tooltip, the pause between asks, and the asks per picture.
+- `bonus-tooltip.ts` `askTries`: asks spent per bonus picture, keyed `key:slot:n`; `askRefunds` counts the refunded ones the same way. The `try` of a `bonusask` line is their sum.
 - `bonus-tooltip.ts` `watchBonusTip`: a hovered card keeps its hover style while the cursor is on its bonus picture, so a tooltip naming an item that is none of the three cards and not owned names that card's bonus.
 - `bonus-tooltip.ts` `panelEvent`: with a card's tooltips on, the game stores an `onmouseover` action on each bonus picture that opens the item tooltip; `DispatchPanelEvent` runs a stored action by name. The script runs it, reads the name, then runs `onmouseout`; cursor, picture and card are not touched.
-- `bonus-tooltip.ts` `askStep`: sends the event one tick after `sbh_ask` is set, because the names script keeps the tooltip unseen only while that attribute is set, then waits for the tooltip's name.
+- `bonus-tooltip.ts` `askBonus`: reads the panels into an `AskSet` and carries out the move `bonusAsk` returns. The mouseover goes out one tick after `sbh_ask` is set, because the names script keeps the tooltip unseen only while that attribute is set.
 - `bonus-tooltip.ts` `bonusRead`: one entry per `hasBonusN` class on the card; an entry the tooltip has not named yet is scored as the average of the items the bonus can be.
 
 ## src/draft/panorama/bundled-data.ts
@@ -215,6 +219,7 @@
 
 ## src/draft/panorama/draft-screen.ts
 
+- `draft-screen.ts` `logBonusOwned`: when a picked card had a bonus picture with no name read, the items owned at the next set that were not owned before and are not the picked item are the bonus; `SBH bonusowned` logs them under the pick's draft number. With nothing gained it waits one more draft, then logs an empty name.
 - `draft-screen.ts` `revealOn`: per card, when it landed; the game keeps `reveal` on a card for about 300 ms only, and 0 means the card is away.
 - `draft-screen.ts` `sawAway`: a card of this set was seen away, so the set is being dealt and its plates come as its cards land.
 - `draft-screen.ts` `spentKey`: the set a pick or a dismiss was seen on; it is never advised again.
@@ -332,4 +337,4 @@
 
 - `panel_walk.js` `top`: the names and imbue scripts are plain scripts with no imports; the build bundles this file into each with esbuild, so the panel walk has one copy.
 
-- `fit-table.ts` `pairedCardsOf`: after the two inputs against the best other card come the set of the round (2 or 3) times the card's tier, and the count of owned Enhanced items times the card's tier and times whether the card is Enhanced. A value that is the same for every card of a set cannot move a choice among them, so each is multiplied by something of the card. They are appended last so a table fitted without them still scores (`utility` reads only as many inputs as the table has weights).
+- `fit-table.ts` `fitCardsOf`: after the two inputs against the best other card come the set of the round (2 or 3) times the card's tier, and the count of owned Enhanced items times the card's tier and times whether the card is Enhanced. A value that is the same for every card of a set cannot move a choice among them, so each is multiplied by something of the card. They are appended last so a table fitted without them still scores (`utility` reads only as many inputs as the table has weights).

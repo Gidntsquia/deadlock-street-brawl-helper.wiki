@@ -1,12 +1,12 @@
 # Mod Confirmed In Game
 
-This page keeps track of what has been seen working in matches. The mod is on version 0.5.14. Times are US Eastern.
+This page keeps track of what has been seen working in matches. The mod is on version 0.5.21, and the newest version played in a match is 0.5.20. Times are US Eastern.
 
-## What 0.5.14 does
+## What the mod does
 
 - Rates the three cards and highlights the one to take.
-- Breaks down a card's score when you hover it.
-- Tells you when to re-roll. The hover box for that now uses the same scores as the cards (new in 0.5.14).
+- Breaks down a card's win value when you hover it.
+- Tells you when to re-roll. The hover box for that uses the same numbers as the cards.
 - Marks your ability points and suggests what to imbue.
 
 ## Seen working
@@ -35,9 +35,26 @@ This comes from the mod's lines in the game's `console.log`, so it's only what t
 | Imbue | The suggested ability was highlighted for Ballistic Enchantment |
 | Bonus item | Headshot Booster was identified without moving the mouse, in 139 ms |
 
+## The 2026-12-16 6:16 PM match (mod 0.5.20, Solomon)
+
+This is also from the mod's own log lines. The match ran from 6:16 PM to 6:27 PM and the drafts were in rounds 1 to 3.
+
+| What | In the log |
+| --- | --- |
+| Drafts | 10 sets of cards, 9 picks, no errors. All 25 logged draws replay to the same call |
+| Picks | 8 were the highlighted card, and 1 was the close second (Tankbuster next to Superior Cooldown). I re-rolled 1 set on my own |
+| Re-roll calls | 0 |
+| Hover box | Opened on Blood Tribute with 4 rows |
+| Naming your items | 17 of 17 |
+| Ability marks | The marked points could be bought every time (22 of 22) |
+| Imbue | Setup Bishop was suggested for Mystic Reverb |
+| Bonus item | No card with a bonus item came up |
+
 ## Not tried in a match yet
 
-- The new 0.5.14 re-roll box. I replayed the 8:33 PM log with it, and on all 38 boxes `Best card now` matched the suggested card. It added up to 84 ms per draft there, but I don't know the number in game.
+- Reading a bonus item's name with the cursor resting on another card (new in 0.5.21).
+- The minified scripts of 0.5.21. If they don't load, the plain zip has the readable ones.
+- The re-roll label on a set with no `++` or `+++` card.
 - Restarting in the middle of a match.
 - Telling apart items with the same icon based on what you picked earlier.
 
@@ -45,17 +62,3 @@ This comes from the mod's lines in the game's `console.log`, so it's only what t
 
 - Languages other than English.
 - HUD sizes other than 2560x1440 at uiscale 1.33.
-
-## What it reads
-
-While you play, the mod reads what's already on your screen through the game's HUD. That's your hero, the enemy heroes, the names on the three cards, the round, how many re-rolls you have, the items you own and your ability points. It doesn't read the game's memory or files, and it won't click or pick anything for you.
-
-It doesn't send anything anywhere. Mods like this can't make web requests, so all the item data comes packed inside the mod.
-
-## How it was built
-
-I had [Claude Code](https://claude.com/claude-code) write the code. I came up with how the mod should work, decided what went in and tested it in my own matches. You can see all the changes in the [commit history](https://github.com/Gidntsquia/deadlock-street-brawl-helper/commits/main).
-
-## Is it fair?
-
-You get the same three cards you'd get without it. The mod helps you pick the way good players already pick, and you could learn all of it yourself by playing enough. Street Brawl is mostly a for-fun mode anyway. I like the mod for trying a hero I've never played, since I don't have to know the right items or ability order yet.
