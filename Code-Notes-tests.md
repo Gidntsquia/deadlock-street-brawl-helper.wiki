@@ -156,3 +156,5 @@
 ## scripts/report/__tests__/slices.test.ts
 
 - `slices.test.ts` `sliced`: the fake clock moves a fixed number of ms at each step, so a slice's length is exact. The second logged set is called between the sliced and the unsliced call of the first, so the unsliced one is computed and not read from the estimate cache.
+- `draft-events.test.ts`: the first draft's `aheadMs` is above its `engineMs` because the estimate ran while the fake cards waited out the reveal; a name added to `sbh_names` afterwards must not log a second draft line.
+- `slices.test.ts`: steps cost at most half of `SLICE_MS`, since a slice ends before a step that would pass the limit only when the step before it fits.

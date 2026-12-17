@@ -279,3 +279,4 @@
 - `lbfgs.ts` `minimize`: `fg(x, g)` returns f(x) and writes the gradient into g; when d is not a descent direction the history is dropped and the search restarts from the gradient.
 - `lbfgs.ts` `log`: called every tenth iteration with the loss and the largest gradient entry.
 - `lbfgs.ts` `softplus`: log(1 + e^z) without overflow.
+- `report/lag.ts` `lagMd`: headers are plain words and every time column ends in its unit, because the user reads the table without the log's field names. `Cards known to call shown` is `ms` of a new set's draft line, in seconds.

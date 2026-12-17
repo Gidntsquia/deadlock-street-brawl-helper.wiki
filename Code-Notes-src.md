@@ -42,7 +42,7 @@
 - `call.ts` `winOdds`: the win-value numbers of the re-roll box (best now, expected best, chance of a better card). They are shown, not decided on.
 - `call.ts` `shown`: values leave the call at 3 decimals of a logit, the table's own step, so a logged value is the value the call compared.
 - `call.ts` `callSteps`: the call as a generator that yields once per dealt set, so the game can stop it between sets (`slices.ts`). `callFor` runs the same generator to its end, which is why the sliced and the unsliced call cannot differ. `estimateOf` writes its cache entry only when the last step ends, so a call stopped halfway leaves the entry of the set before.
-- `call.ts` `dealtWinTops`: a card's win value is worked out once per item and Enhanced flag inside one estimate, since the 600 dealt sets repeat the same cards. `dealtPickMean` shares one `fitMemo` over the dealt sets for the same reason. With the engine's kept base scores this took `npm run call:time` from 18.75 to about 9 ms a logged draft.
+- `call.ts` `dealtWinTops`: a card's win value is worked out once per item and Enhanced flag inside one estimate, since the 600 dealt sets repeat the same cards.
 
 ## src/draft/core/card-deal.ts
 
@@ -78,7 +78,7 @@
 - `fit-table.ts` `roundFit`: the fit rounds its table to the packed steps before it is scored, so the packed table is the scored one.
 - `fit-table.ts` `keep`: per round, the keep value used on set 1 and on set 2 (set 3 is 0), in ten-thousandths; see `keepValue` in call.ts.
 - `fit-table.ts` `enemy`: the pair terms per enemy hero id and per owned item id, each a list shaped as `card`.
-- `fit-table.ts` `fitMemo`: the pair keys and the summed card terms of a card are the same in every dealt set of one estimate, so they are kept per card for that estimate only; a call with no memo computes them each time.
+- `fit-table.ts` `termsOf`, `utilityIn`: a card's utility is a sum of one term per input. Four inputs depend on the other two cards of the set (build fit share, the Enhanced beat, and the tier and score against the best other card); the rest are the same in every dealt set, so `termsOf` keeps them per card and `utilityIn` adds them in the same order as `utility`, swapping in the four set terms, which gives the same float.
 
 ## src/draft/core/hero-input.ts
 
@@ -162,7 +162,7 @@
 
 ## src/draft/core/slices.ts
 
-- `slices.ts` `SLICE_MS`: the most work one slice may do, 25 ms, about a frame and a half at 60 Hz; the call with a re-roll left took 785 ms in one step in 0.5.20 and froze the game for that long.
+- `slices.ts` `SLICE_MS`: the most work one slice may do, 10 ms. It was 25 ms in 0.5.21 and the user saw lag when the cards came out: 15 to 22 slices of 25 ms in a row, about 30 ms apart. The call with a re-roll left took 785 ms in one step in 0.5.20 and froze the game for that long. `runJob` schedules the first slice too, so the tick that starts a call stays short.
 - `slices.ts` `slice`: runs steps until the time used plus the length of the last step would pass `SLICE_MS`, so a slice ends before the step that would cross the limit. A single step longer than the limit still runs whole. The clock is a parameter so the tests use a fake one.
 - `slices.ts` `finish`: runs a job to its end in one go, for the tests, the report's replay and `pickGap`.
 
@@ -362,8 +362,8 @@
 
 ## src/names/sb_helper_names.js
 
-- `sb_helper_names.js` `tick`: a tooltip counts again each time it opens, because the draft script empties the store when a match starts; while `sbh_ask` is set the item tooltip stays unseen so the draft script can read a bonus name from it.
-- `sb_helper_names.js` `tick`: the HUD root, the panel type and the name labels are read once at load; a label is found again only when its text reads null. Before, every tick walked 5 parents and searched for a label, 33 times a second in the tooltip.
+- `sb_helper_names.js` `tick`: a tooltip counts again each time it opens, because the draft script empties the store when a match starts; while `sbh_ask` is set the item tooltip stays unseen so the draft script can read a bonus name from it. After the ask ends (`hideForAsk`) the tooltip stays unseen until it has been closed for 10 ticks (0.3 s) or shows another name: the draft script sends the mouseout and clears `sbh_ask` in the same step, and in 0.5.21 the tooltip came back to full opacity while the game was still fading it out, so it flashed with no cursor on the card.
+- `sb_helper_names.js` `tick`: the HUD root, the panel type and the name labels are read once at load; a label is found again only when its text reads null. Before, every tick walked 5 parents and searched for a label, 33 times a second in the tooltip. After the ask ends (`hideForAsk`) the tooltip stays unseen until it has been closed for 10 ticks (0.3 s) or shows another name: the draft script sends the mouseout and clears `sbh_ask` in the same step, and in 0.5.21 the tooltip came back to full opacity while the game was still fading it out, so it flashed with no cursor on the card.
 
 ## src/shared/panel_walk.js
 
@@ -371,3 +371,10 @@
 
 - `fit-table.ts` `fitCardsOf`: after the two inputs against the best other card come the set of the round (2 or 3) times the card's tier, and the count of owned Enhanced items times the card's tier and times whether the card is Enhanced. A value that is the same for every card of a set cannot move a choice among them, so each is multiplied by something of the card. They are appended last so a table fitted without them still scores (`utility` reads only as many inputs as the table has weights).
 - `panel_walk.js` `kept`: a panel found once under a parent and found again only when a read of it gives null, which is what a removed panel gives through `get`.
+
+- `dealt-picks.ts` `dealtPickMean`: the mean over the 600 dealt sets of the pick model's best utility. The dealt sets repeat about 60 cards, so each card is ruled once on its own (`aloneOf`: score before build fit, tier, summed terms, next-pick chance, shrunk win rate) and a set only adds what depends on its three cards together (`topUtility`: build fit shares from the three chances, the Enhanced beat, the best other card). It gives the same number as ruling each set whole, which `npm run golden -- --diff` and `npm run yardstick` check; in Node without the JIT a logged draft fell from 32 ms to 13 ms.
+- `rule.ts` `ruleCall`: the engine is asked with no re-roll left because only its ranked cards are used; with one left it also values a fresh draw of every set (`expectedBestOfSet`), which the call never read.
+- `card-deal.ts` `chancesLeft`: the pick chances of a pool with no card or one card taken out are the same for every deal, so they are kept on the pool; two taken out are worked out each time.
+- `draft-screen.ts` `ahead`: while a set's cards are still hidden the call is run once with the reads of that moment and thrown away, so the re-roll estimate is in the cache when the cards land. The reads are taken again every 250 ms and the job restarts when they changed (the owned slots can lag a pick). A set that lands while this job runs waits for it. `aheadMs` on the `SBH draft` line is that work.
+- `draft-screen.ts` `unchanged`: the screen signature changes when a tooltip adds a name to `sbh_names`, which made 0.5.21 run and draw the call again with the same reads (205 draft lines for 17 drafts, and restarts of a running job that showed the call up to 3.3 s late). Now equal reads only move the signature.
+- `draft-screen.ts` `WARM`: the first tick with a hero did the hero input, grades, win letters and imbue bars in one step (232 ms in the 0.5.21 match); they now take one tick each, imbue bars first because the imbue script waits for them.
