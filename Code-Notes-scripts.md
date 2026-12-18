@@ -207,6 +207,10 @@
 
 - `lag.ts` `lagMatches`: a match starts at an `SBH start` line or at a first draft of round 1 (round 1, choice 1, not a redraw), because one load of the script can span several matches. A perf line counts for the match before it.
 - `lag.ts` `BEFORE`: the 0.5.20 figures of logs/console-2026-12-16-1827.log, for the calls with a re-roll left: engineMs median 784.5 and max 1,179 on new sets, 725 on redraws, maxMs 226, 794 and 873 and over8ms 1, 8 and 8 in its three perf lines, the pill walk 724 ms in one step.
+- `lag-rounds.ts` `detailMd`: per round of a match, the ticks, the ticks of 4 ms and of 8 ms or more, the longest tick, the jobs with their pieces over 4 ms and the longest piece, from the `SBH perf` and `SBH job` lines. The user reported lag spikes in round 1 only, and a per-match figure hid them.
+- `lag-rounds.ts` `detailMd`, `What the slow moments were doing`: one row per phase and part from the `SBH slow` lines and the `slow` lists of the `SBH job` lines, with the count and the longest; `none` when a match has no slow moment.
+- `lag-rounds.ts` `BEFORE_SHOWN`: the 0.5.22 figures of the user's match for the time from cards known to call shown, 0.60 to 0.66 s on most sets and 1.26 and 1.22 s on round 1's sets 2 and 3; the column beside it is the same time in the match reported.
+- `lag-rounds.ts` `bonusLine`: counts the `SBH bonusask` lines by `stage` and result and the `SBH platewait` lines by `end`, so a match shows at which stage the game answers and how often a plate ran out its 400 ms; `no bonus cards` when the match had none.
 - `lag.ts` `takePips`: the pill walk of a match is its `SBH pips` line with the longest walk that walked any panel; later lines of the match report a walk of 0.
 
 ## scripts/report/log-watch.ts

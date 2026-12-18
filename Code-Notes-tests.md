@@ -158,3 +158,15 @@
 - `slices.test.ts` `sliced`: the fake clock moves a fixed number of ms at each step, so a slice's length is exact. The second logged set is called between the sliced and the unsliced call of the first, so the unsliced one is computed and not read from the estimate cache.
 - `draft-events.test.ts`: the first draft's `aheadMs` is above its `engineMs` because the estimate ran while the fake cards waited out the reveal; a name added to `sbh_names` afterwards must not log a second draft line.
 - `slices.test.ts`: steps cost at most half of `SLICE_MS`, since a slice ends before a step that would pass the limit only when the step before it fits.
+
+## Lag and bonus stage tests
+
+- `slices.test.ts` `at 1 ms a step`: with the fake clock at 1 ms a step no piece of a logged set's estimate may pass 4 ms, and the test also wants more than 400 pieces as proof the estimate was cut up at all, which is why a change that pauses once every 8 deals fails it.
+- `lag-lines.test.ts`: `msPerRead` makes every panel read cost fake time, so one tick is slow on purpose and the draft must write `SBH slow` with its parts, `SBH job` for the setup, warm and call jobs, `SBH perf` when the panel closes, and `SBH reroll` with `used: true` when the fake set is swapped inside one choice. The warm estimate test reads `estimates` from the job lines: 1 more than without the warm-up, and the first real call equal.
+- `lag-lines.test.ts` `16`: the owned grid has 16 `ModIcon` slots; the count test allows 16 lookups for the first read and none on later ticks.
+- `bonus-stages.test.ts`: the fake game answers a bonus picture's `onmouseover` only at the stage a test names (`onPanelEvent`, fake-panorama.ts). The tick is 50 ms, so the reveal is seen at about 450 ms and the plate is checked at 470 ms, not 440.
+- `bonus-stages.test.ts` `never read`: only the bonus card's plate is held, and it draws when 400 ms have passed since its reveal, with `SBH platewait` ending `ran out`.
+- `bonus-value.test.ts` `stage order`, `early refund`: an early stage that gets no tooltip in 200 ms is a refund and is not asked again; the shown stage still has its six tries.
+- `small-scripts.test.ts` `unseen after an ask`: the tooltip stays hidden for 0.3 s after `sbh_ask` clears even when it shows a name the ask did not expect.
+- `lag.test.ts`: the report's round tables, the slow-moment table and the bonus line are built from made-up log lines, one match with slow moments and one with none.
+

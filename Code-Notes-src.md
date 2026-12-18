@@ -52,10 +52,12 @@
 - `card-deal.ts` `good`: hero id to the items above their tier's threshold in some phase of the hero's popular items.
 - `card-deal.ts` `itemWeight`: an item's weight is 1 unless the table says otherwise, times the counter weight of each enemy hero that has one for it; owned items and weight 0 items are never dealt.
 - `card-deal.ts` `poolOf`: in tiers 1 to 4 a card comes from the Good bucket (items the hero picks more often than the tier's threshold) or the Normal bucket by the tier's shares; tier 5 has no split.
-- `card-deal.ts` `chances`: `removed` holds indexes into the pool; a bucket with nothing left hands its share to the other.
+- `card-deal.ts` `ratesWithout`: `first` and `second` are indexes into the pool of the cards already dealt from it in this set, -1 for none; a bucket with nothing left hands its share to the other.
 - `card-deal.ts` `seeded`: the same seed gives the same numbers in [0, 1), which keeps the re-roll numbers the same on every run.
 - `card-deal.ts` `redraws`: a re-roll deals 3 new cards with each slot's rarity (its tier) and enhanced state kept, leaving out the 3 cards it replaces and the owned items; a deal with an empty slot is left out.
 - `card-deal.ts` `redrawSteps`: yields after each dealt set; the deals and their order are those of the loop it replaced, so the seed gives the same sets.
+- `card-deal.ts` `redrawSteps`: each card's pool is found once before the 600 deals and the places taken in a set sit in one array used again for every deal; two cards share a pool when they share a tier.
+- `card-deal.ts` `dealtKey`: one number per item and Enhanced flag, used as the key of everything kept per dealt card inside an estimate; a text key was built about 3,600 times an estimate.
 
 ## src/draft/core/card-value.ts
 
@@ -162,7 +164,10 @@
 
 ## src/draft/core/slices.ts
 
-- `slices.ts` `SLICE_MS`: the most work one slice may do, 10 ms. It was 25 ms in 0.5.21 and the user saw lag when the cards came out: 15 to 22 slices of 25 ms in a row, about 30 ms apart. The call with a re-roll left took 785 ms in one step in 0.5.20 and froze the game for that long. `runJob` schedules the first slice too, so the tick that starts a call stays short.
+- `slices.ts` `SLICE_MS`: the most work one piece may do, 4 ms. A frame at 144 a second is 6.9 ms, so a 4 ms piece leaves the game room to draw; at 10 ms the user still saw lag spikes through round 1, and at 25 ms he saw 15 to 22 long pieces in a row when the cards came out. The call with a re-roll left took 785 ms in one step before it was cut up and froze the game that long. `runJob` schedules the first piece too, so the tick that starts a call stays short.
+- `slices.ts` `SLOW_MS`: 8 ms, past one frame at 120 a second; a tick or a piece this long is a slow moment and gets logged with what it was doing (`SBH slow`, the `slow` list of `SBH job`).
+- `slices.ts` `Job`: `longestMs`, `overLimit` (pieces strictly over `SLICE_MS`) and `slow` (pieces of `SLOW_MS` or more) are counted as the pieces run, for the `SBH job` line. A piece can pass the limit only by its last step, so these count steps that are too long, which is what the next change has to cut.
+- `slices.ts`: the deal loops pause after every deal. Pausing once every 8 deals was tried in the judged loop and made the estimate about 2% faster, but `slices.test.ts` counts on a pause a deal and the guard refused it.
 - `slices.ts` `slice`: runs steps until the time used plus the length of the last step would pass `SLICE_MS`, so a slice ends before the step that would cross the limit. A single step longer than the limit still runs whole. The clock is a parameter so the tests use a fake one.
 - `slices.ts` `finish`: runs a job to its end in one go, for the tests, the report's replay and `pickGap`.
 
@@ -248,7 +253,8 @@
 - `draft-screen.ts` `REVEAL_MS`: the game's DraftOptionRevealDuration; a plate fades in this long after its card takes `reveal`, so cards finish at about 0.6, 1.0 and 1.4 s, rare and legendary later by their anticipation.
 - `draft-screen.ts` `REVEAL_WAIT_MS`: a set whose cards were never seen away shows its plates this long after the third card landed.
 - `draft-screen.ts` `CARD_CLS`: the card classes watched; each change is logged as `SBH card` with the ms since the names changed.
-- `draft-screen.ts` `warm`: builds a new hero's engine input, letters and imbue list before the first draft needs them; the letters come from the fitted table, since no letter table is shipped.
+- `warm.ts` `warm`: a new hero's engine input, letters and imbue list are built in a `setup` job before the first draft needs them (the letters come from the fitted table, since no letter table is shipped). When it ends and no set's cards are known, a `warm` job calls a practice set of the hero's first three tier-1 items with one re-roll left and throws the call away. That first estimate is the slow one: the script engine has not run the code before and the per-hero tables are not built, and in round 1 it used to land on the first real set. The practice set differs from any dealt set, so the first real call is worked out as before; the estimate count rises by 1.
+- `warm.ts` `warm`: a `call` job is never pushed out by the warm-up, and the warm-up waits while one runs.
 - `draft-screen.ts` `watchPicks`: a card already gone when its names came does not spend the set.
 - `draft-screen.ts` `advise`: on the first draft since the script loaded, a round past 1 means the game was restarted or the HUD reloaded mid-match.
 - `draft-screen.ts` `showSet`: names must hold one more tick because the game may set the three labels a frame apart. Plates come when the third card lands; only a set never seen away waits, so no plate sits on an old card.
@@ -317,7 +323,7 @@
 - `pip-read.ts` `pipStates`: indexed ability * 3 + tier - 1; `canUnlock` is not "buyable" (it was seen on 2:2 while 2:1 was not bought), so only `canAffordUpgrade` counts.
 - `pip-read.ts` `readPips`: each point bought since the last read gets an `SBH ability` line and a token on the end of the match's pick order.
 - `pip-read.ts` `costLabel`: the cost label sits a few levels down inside a pill.
-- `pip-read.ts` `walkSteps`, `WALK_STEP`: the once-a-match walk of the HUD yields every 40 panels and runs in slices of 25 ms over the ticks (`walkPending`); in 0.5.20 it took 724 ms in one step. The pill marks of a match's first draft come when the walk ends, a few ticks later. `pipSlots` finishes the walk in one go if something asks for the slots before that.
+- `pip-read.ts` `walkSteps`, `WALK_STEP`: the once-a-match walk of the HUD yields every 40 panels and runs in pieces of `SLICE_MS` (4 ms) over the ticks (`walkPending`); before it was cut up it took 724 ms in one step. The pill marks of a match's first draft come when the walk ends, a few ticks later. `pipSlots` finishes the walk in one go if something asks for the slots before that.
 
 ## src/draft/panorama/plates.ts
 
@@ -337,7 +343,9 @@
 
 ## src/draft/panorama/sliced.ts
 
-- `sliced.ts` `runJob`: runs one slice now and each next one from `$.Schedule(0, ...)`, which the game runs on a later frame, so frames are drawn between slices. One job at a time: a new job or `cancelJob` makes the old one stop at its next slice.
+- `sliced.ts` `runJob`: runs each piece from `$.Schedule(0, ...)`, which the game runs on a later frame, so frames are drawn between pieces. One job at a time: a new job or `cancelJob` makes the old one stop at its next piece. The kinds are `setup` (a new hero's input and letters), `warm` (the practice estimate), `ahead` (the estimate before the cards show) and `call`.
+- `sliced.ts` `logEnd`: every job writes one `SBH job` line when it ends, is replaced or the panel closes: kind, draft, round, slices, workMs, maxSliceMs, over4ms, over8ms, wallMs, end, the tick's phase, `drawMs` (the time its `done` took, which is the plates being drawn for a call), `estimates` (the count made since load) and `slow`, up to 20 pieces of 8 ms or more as `[ms, phase]`. The user reported lag the old log could not place; this line says which job, and how much of it, ran in pieces that were too long.
+- `sliced.ts` `finished`: the result is handed over on a frame of its own, so drawing the plates never shares a frame with the last piece of the call.
 
 ## src/draft/panorama/state.ts
 
@@ -374,7 +382,31 @@
 
 - `dealt-picks.ts` `dealtPickMean`: the mean over the 600 dealt sets of the pick model's best utility. The dealt sets repeat about 60 cards, so each card is ruled once on its own (`aloneOf`: score before build fit, tier, summed terms, next-pick chance, shrunk win rate) and a set only adds what depends on its three cards together (`topUtility`: build fit shares from the three chances, the Enhanced beat, the best other card). It gives the same number as ruling each set whole, which `npm run golden -- --diff` and `npm run yardstick` check; in Node without the JIT a logged draft fell from 32 ms to 13 ms.
 - `rule.ts` `ruleCall`: the engine is asked with no re-roll left because only its ranked cards are used; with one left it also values a fresh draw of every set (`expectedBestOfSet`), which the call never read.
-- `card-deal.ts` `chancesLeft`: the pick chances of a pool with no card or one card taken out are the same for every deal, so they are kept on the pool; two taken out are worked out each time.
+- `card-deal.ts` `chancesLeft`, `pick`: the pick chances of a pool with no card or one card taken out are the same for every deal, so they are kept on the pool. With two taken out `pick` multiplies each weight by its bucket's rate as it walks the pool and builds no array; the sums run in the order they always did, so a seed deals the same sets. A search of summed chances was tried in place of the walk and was slower: on the game's script engine without a JIT a call costs more than a few loop steps.
 - `draft-screen.ts` `ahead`: while a set's cards are still hidden the call is run once with the reads of that moment and thrown away, so the re-roll estimate is in the cache when the cards land. The reads are taken again every 250 ms and the job restarts when they changed (the owned slots can lag a pick). A set that lands while this job runs waits for it. `aheadMs` on the `SBH draft` line is that work.
 - `draft-screen.ts` `unchanged`: the screen signature changes when a tooltip adds a name to `sbh_names`, which made 0.5.21 run and draw the call again with the same reads (205 draft lines for 17 drafts, and restarts of a running job that showed the call up to 3.3 s late). Now equal reads only move the signature.
-- `draft-screen.ts` `WARM`: the first tick with a hero did the hero input, grades, win letters and imbue bars in one step (232 ms in the 0.5.21 match); they now take one tick each, imbue bars first because the imbue script waits for them.
+- `warm.ts` `setupSteps`: the first tick with a hero once did the hero input, grades, win letters and imbue bars in one step (232 ms in a match); they are one job in 4 ms pieces, imbue bars first because the imbue script waits for them.
+
+
+## Lag: the 4 ms pieces and the log that names what is left
+
+- `call.ts` `callSteps`, `valueSteps`, `rule.ts` `ruleSteps`, `scoring.ts` `baseSteps`, `hero-input.ts` `inputSteps`: the parts of a call that used to run whole before the estimate (the base scores of every item, the rule call, the three card values, a hero's input) now yield too. At 10 ms a piece they fitted in one; at 4 ms the base scores alone did not. The engine's `computeBaseScores` (vendor/app) was made a generator for this and `baseScoreSteps` is exported; its numbers are untouched.
+- `dealt-picks.ts` `RANK_CHUNK`: the dealt cards are ranked by the engine 4 at a time with a pause between, since ranking all of them at once was one piece of over 4 ms. A larger chunk was measured and saved nothing.
+- `dealt-picks.ts` `aloneOf`, `rule.ts` `scoredAlone`: a dealt card on its own needs only its score and the row numbers the pick model reads, so they are taken from its ranked row and its win and unbacked moves (`movesOf`). Before, each of the about 60 cards ran the whole rule call, which also wrote hover rows nobody read. The numbers are the rule call's own with build fit, pair, bonus and beat at 0, which is what a lone card gets.
+- `fit-table.ts` `CardTerms.fixed`: a card's utility is a sum of one term per input; every term but four is the same in every set the card is dealt into, so they are summed once per card (`termsOf`) and `utilityIn` adds the four that depend on the set. The sum is added in another order than `utility` does, so the last bits can differ; the calls are equal on every logged draft (`npm run golden -- --diff`) and every yardstick set.
+- `tick-log.ts` `tickEnd`: a tick of 8 ms or more writes `SBH slow` with its ms, draft, round, phase, the gap since the tick before and the ms spent in each part (reads, ahead, advise, draw, hover, pips, bonus, warm; `lap` closes a part). At most 200 a round. Hidden ticks are logged too, since a slow pip read is felt the same.
+- `tick-log.ts` `sayPerf`: `SBH perf` is written when the draft closes, not only at the next round's start, so the last round of a match has one. `over4ms` counts ticks of 4 ms or more, `over8ms` of 8 ms or more, `visibleS` the seconds the panel was up.
+- `draft-log.ts` `logUsedReroll`: when the set changes inside one round and choice and the old set was not picked from, the user re-rolled; `SBH reroll` is written with `used: true`, the round, the choice text, the cards before and after and the re-rolls left. A called re-roll writes `SBH reroll` with `plate`, as before.
+- `hud.ts` `iconAt`: the 16 `ModIcon` panels of the owned grid are kept once found and looked up again only when one is no longer valid; the grid was searched 16 times on every read of the owned items.
+- `main.ts` `tick.entered`: the argument and time of the last `CitadelItemDraftEnterState`, logged with each bonus ask so a match shows which state the game was in when a face-down read worked.
+
+## Bonus names: read before the card's number draws
+
+- `bonus-value.ts` `AskStage`: a bonus picture is asked for its tooltip at up to three moments: `facedown` (the card is dealt but hidden), `reveal` (the card has left hidden or anticipation) and `shown` (it has landed). The earlier a read works, the less often a plate has to change after it drew. Which stage the game answers at is not known from files; the `stage` field of `SBH bonusask` in a match log says.
+- `bonus-value.ts` `ASK.earlyWaitMs`: an early stage waits 200 ms for the tooltip, half of `waitMs`, and is asked once; a miss is counted as a refund, not a try, so the six tries of the shown stage are all still there. Two early misses use 2 of the 6 refunds.
+- `bonus-value.ts` `PLATE_WAIT_MS`, `plateWaits`: a bonus card's plate is held back up to 400 ms after its reveal for the name. It ends `read` (the name came), `ran out` (400 ms passed; the plate draws with the average and may change once), or `drawn` (the call that counts the name is on show). Only that card's plate waits; the re-roll plate waits with it because its call can change with the name.
+- `bonus-tooltip.ts` `askEnd`: an early ask always sends `onmouseout`, sent or not, because a face-down card may open a tooltip the script never saw. The `SBH bonusask` line carries `stage` and what the card looked like: its classes, ms since reveal, the draft state and ms since it, width, and whether the cursor was on the card.
+- `bonus-tooltip.ts` `heldPlates`: writes `SBH platewait` with draft, slot, name, ms and end when a held plate is let go.
+- `draft-screen.ts` `askNext`: runs at the top of `showSet`, before the wait for the cards to land, which is what lets an ask go out while the card is face down.
+- `sb_helper_names.js` `ticksSinceAsk`: the tooltip stays unseen for 0.3 s after any ask ends, whatever name it shows, as well as while the asked name stays up. An early ask can open a tooltip with a name the script did not expect, and the old rule hid only the expected one.
+- `CitadelShowModTooltip` and its variants must not be listened to: the game's argument builder for the event leaves the item slot empty, the same flaw that crashed the game on the purchase events. The tooltip is read by polling the attribute the names script writes, never by an event.
