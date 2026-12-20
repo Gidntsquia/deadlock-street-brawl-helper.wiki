@@ -1,24 +1,22 @@
 # Code Notes: scripts/train
 
-> What the code under `scripts/train/` (replay reading, fits, yardstick, the Python trainers) cannot show: reasons, API limits, where numbers come from.
-> The code carries no comments. Add or change an entry here in the same change as the code it is about.
+> What the code under `scripts/train/` (replay reading, fits, yardstick, the round-win model) cannot show: reasons, API limits, where numbers come from.
+> At most one comment of two lines stands in a file; every other reason is here. Add or change an entry in the same change as the code it is about.
 > Entry form: file, symbol, fact. Other pages: Code-Notes-src, Code-Notes-scripts, Code-Notes-tests.
 
 ## Constraints
 
 - `sets.ts` `FIRST_TEST`: the first Test match of the old window; matches below it are Fit, the rest Test, and no fit, table or ability order may read a match from it on.
 - `read-match.ts` `BADGE_MIN`: a player qualifies with badge 70 or more from /v1/players/rank, or a Street Brawl win rate of 55% or more over 100 or more games, and 10 or more earlier games on the hero.
-- `fetch.ts` `DIR`: account ids stay in build/; nothing written to data/ or the drafts files' consumers holds one. `SBH_DRAFTS_DIR` points the caches elsewhere, which the restart test uses.
-- `fetch.ts` `get`: hero-stats and metadata share a budget of 65,000 MB read per IP per hour, and a hero-stats call of 200 accounts reads about 22 MB. It waits out 429 and 503 for up to three hours and retries network errors 10 times.
+- `replays/cache.ts` `DIR`: account ids stay in build/; nothing written to data/ or the drafts files' consumers holds one. `SBH_DRAFTS_DIR` points the caches elsewhere, which the restart test uses. Every cache is written to a `.part` file and renamed.
+- `replays/api.ts` `get`: hero-stats and metadata share a budget of 65,000 MB read per IP per hour, and a hero-stats call of 200 accounts reads about 22 MB. It waits out 429 and 503 for up to three hours and retries every other error 10 times; `ApiError` carries the last status.
 - `read-match.ts` `waitBeforePost`: no hour may hold more than 200 demo queries per IP, counted over both windows, and queries are `gap` ms apart.
 
-## scripts/report/high-elo.ts
 
-- `high-elo.ts` `Model`: `context` is empty for the per-card fit.
 
 ## scripts/train/ability-orders.ts
 
-- `ability-orders.ts` `ORDER_MIN`: a hero's leading high-elo order ships when this many matches used it; under it the hero keeps the build-fit model's marking.
+- `ability-orders.ts` `ORDER_MIN`: a hero's leading high-elo order ships when this many matches used it; under it the mod marks by its sequence model.
 - `ability-orders.ts` `leadingOrders`: a hero's order is the one `winOrders` (rounds/orders.ts) names when any order of the hero was played in 2,500 or more Fit matches of the public rounds; else the leading high-elo order of qual-meta, which is what shipped before, stays.
 - `ability-orders.ts` `OrderCount`: the round per pill, where a pill is ability * 3 + tier - 1, with how many matches used the order and how many won; `rate` is the player-adjusted round-win rate when the order came from round wins.
 - `ability-orders.ts` `ranked`: most matches first, then more wins, then the order whose lower slots come in earlier rounds.
@@ -33,68 +31,64 @@
 ## scripts/train/fit-pairs.ts
 
 - `fit-pairs.ts` `MIN_PAIR_SETS`: Fit sets a pair term must be offered in to get a weight.
-- `fit-pairs.ts` `fitX`: the penalty is l2 / 2 x the sum of squared weights, the same as `fit` in fit.ts, with the pair terms added.
+- `fit-pairs.ts` `fitX`: a conditional logit where a card's utility is its strength on the hero plus its strength across heroes plus weighted context inputs plus the pair terms; the penalty is l2 / 2 x the sum of squared weights. `loss`, `iters` and `gradMax` say how the fit ended. A pair term offered in under `MIN_PAIR_SETS` sets has no weight.
 
 ## scripts/train/fit-sets.ts
 
 - `fit-sets.ts`: everything that turns a replay row into the fit's inputs, apart from the fit itself (fit-pairs.ts, fit.ts, fit-tables.ts).
-- `fit-sets.ts` `MOD_INPUTS`: a card's x is the shipped fit's inputs, then the two new inputs the mod could read, then game time and the rare flag, which the mod does not read.
-- `fit-sets.ts` `XCard`: `pairs` are named `e<enemy hero>|<card>` and `o<owned item>|<card>`.
-- `fit-sets.ts` `XSet`: `kept` is the kept card's place, -1 when it is not known.
-- `fit-sets.ts` `xCards`: starts from the mod's own reading (`fitCardsOf` in src/draft/core/fit-table.ts) so the candidates score what ships; `min` and `rare` come from the replay only.
+- `fit-sets.ts` `XSet`: a card carries `FitCard`'s own fields, starting from the mod's own reading (`fitCardsOf` in src/draft/core/fit-table.ts) so the fit scores what ships; `kept` is the kept card's place, -1 when it is not known.
 - `fit-sets.ts` `fitSetOf`: the rule call is made with rerolls 0 because the rule rows do not depend on the re-roll deal; the inputs still carry the set's real re-roll count.
 
 ## scripts/train/fit-tables.ts
 
-- `fit-tables.ts` `main`: `npm run qualifying`: fits the pick model on old-window Fit sets as `npm run drafts:read` repaired them and writes data/fit-table.json with its facts (counts, L2, pair scale, tie margin, iterations, keep-set counts). The refit always ships. Matches after Dec 10 are never part of Fit.
+- `fit-tables.ts` `main`: `npm run qualifying`: fits the pick model on old-window Fit sets as `npm run drafts:read` repaired them and writes data/fit-table.json with its facts (counts, L2, tie margin, iterations, keep-set counts). The refit always ships. Matches after Dec 10 are never part of Fit.
 - `fit-tables.ts` `fitRecipe`: the one fit `npm run qualifying` makes, also for the margin bins.
 - `fit-tables.ts` `converged`: fits with the iteration cap doubled until L-BFGS stops before the cap, and logs `converged after I iterations, cap C`.
 - `fit-tables.ts` `keepValues`: the keep values of `keepValue` (src/draft/core/call.ts), per round, from the pick gap (`replayGap`) of every Fit set with a re-roll left: set 3's is 0; set 2's is the mean of max(0, gap) over set-3 sets; set 1's is the mean of max(gap, set 2's value) over set-2 sets. The gaps come from the model fitted on the same sets.
 - `fit-tables.ts` `workPart`: the table is written once without keep values so the workers that compute the gaps read the new fit, then again with them.
 - `fit-tables.ts` `tieMarginOf`: read per bin: of TIE_GRID, the largest margin whose own tenth-wide bin has the top card kept within TIE_SES SE of half the holdout sets; the first when none is.
-- `fit-tables.ts` `sharesIn`: one row per margin bin; `sharesUnder` is the same over all sets under the margin. The proof prints both.
+- `fit-tables.ts` `sharesIn`: one row per margin bin.
 
 ## scripts/train/fit.ts
 
 - `fit.ts` `HOLD_SHARE`: the newest share of Fit matches the penalty is chosen on; the final fit uses every Fit match.
 - `fit.ts` `MAX_ITER`: the fits on the 30,998 Fit sets converge in under 500 iterations.
 - `fit.ts` `LossSets`: `ow` is where the input weights start in x.
-- `fit.ts` `fit`: a conditional logit where a card's utility is its strength on the hero plus its strength across heroes plus weighted context inputs; weights are rounded at the steps the mod carries, so the table scored is the table shipped.
 - `fit.ts` `tiedTop`: cards equal to the highest utility at 2 decimals are tied for first.
 
-## scripts/train/qualifying-players.ts
 
-- `qualifying-players.ts` `MetaPick`: one output line is { m, h, w, e: enemy heroes, p: [game_time_s, item_id, 0, upgrade bits] } with no account id; the window holds 484k Street Brawl matches.
-- `qualifying-players.ts` `markWindow`: a hero that appears twice in one match cannot be joined to a picks line.
-- `qualifying-players.ts` `metaPickOf`: picks lines join on match and hero; 'mismatch' means the two win flags disagree.
-- `qualifying-players.ts` `need`: badges are fetched only where they decide, for an experienced player not already marked by win rate; that is the only network step, 500 accounts a call.
-- `qualifying-players.ts` `picks.jsonl.gz`: per hero the newest 20,000 winning player-matches before the last 3 days train a one-layer GRU; the last 3 days are held out and scored top-1 and top-3.
 
 ## scripts/train/replays/fetch.ts
 
 - `fetch.ts` `FROM`: the old window starts 2026-11-29 00:00 ET (EST, UTC-5) and runs to 12-06 ET.
 - `fetch.ts` `FRESH_FROM`: the fresh window starts where the old one ends, 2026-12-07 00:00 ET.
-- `fetch.ts` `SPARE`: the number of matches ranked exactly.
 - `fetch.ts` `QUERY`: the research file's demo query ("Drafts inside replays").
-- `fetch.ts` `WindowMatch`: `p` rows are [account, hero, team, slot].
-- `fetch.ts` `AccountStats`: `heroes` maps a hero id to the count of games below the window's first match id, then the hero's match ids from there up to the window's last.
-- `fetch.ts` `heroStats`: asked 200 accounts per call, 4 calls at once.
-- `fetch.ts` `badges`: asked 500 per call; the rank endpoints allow 10,000 accounts a minute and 100,000 an hour.
-- `fetch.ts` `itemsOf`: per-match metadata is served from S3 at 100 calls per 10 s per IP. The bulk endpoint gives the same items (checked on match 149525546, all 8 players) but draws on the hero-stats budget. A match the API cannot serve answers 503, not 404, and counts as missing after 2 minutes.
+- `fetch.ts` `itemsOf`: per-match metadata is served from S3 at 100 calls per 10 s per IP. The bulk endpoint gives the same items (checked on match 149525546, all 8 players) but draws on the hero-stats budget. A match the API cannot serve answers 503, not 404: both are stored as a match with no items, 503 after 2 minutes. Any other error stops the run with nothing stored for that match, since a cached empty entry is never asked again.
 - `fetch.ts` `posted`: times of demo queries from both windows, because the hour's limit is per IP.
-- `fetch.ts` `demo`: a demo query is never sent twice: a job in flight (pending.json) is polled, and a query is sent only when the hour's count allows it.
-- `fetch.ts` `rank`: badges are fetched only where they can change the order (see `boundedOrder`). With SBH_FRESH_PARTIAL=1 the fresh window ranks on cached hero stats; an account without stats does not qualify, so the ranking only misses some matches.
+- `fetch.ts` `demo`: a demo query is never sent twice: a job in flight (pending.json) is polled, and a query is sent only when the hour's count allows it. A 429 or 5xx on the job's result, or a job still running after 400 polls, stops the run and leaves pending.json, so the next run polls the same job; the match is not stored as failed. A query that answers with errors other than 429 and 503 ten times stops the run.
 - `fetch.ts` `demos`: read.json holds how far the order was worked through so drafts:read knows which caches must exist; a match without metadata items cannot give kept cards, so the next in rank takes its place without a demo query.
 - `fetch.ts` `SBH_FRESH_FIRST`: the fresh window is ranked while the pool is fetched; once ranked, its first n matches with a demo come before the rest of the pool.
-- `fetch.ts` `get`: an id range with no Street Brawl match answers 404; 8 requests run at once (the API allows 16), each worker walking its own match id range newest first from 2026-11-26.
 - `fetch.ts` `newWindow`: `SBH_WINDOW=new` fetches up to NEW_DEMOS demos of matches after the fresh window into build/train/drafts-new.jsonl.gz, leaving out matches the other two files hold.
+
+## scripts/train/replays/cache.ts
+
+- `cache.ts` `WindowMatch`: `p` rows are [account, hero, team, slot].
+- `cache.ts` `AccountStats`: `heroes` maps a hero id to the count of games below the window's first match id, then the hero's match ids from there up to the window's last.
+
+## scripts/train/replays/rank.ts
+
+- `rank.ts` `SPARE`: the number of matches ranked exactly.
+- `rank.ts` `heroStats`: asked 200 accounts per call, 4 calls at once.
+- `rank.ts` `badges`: asked 500 per call; the rank endpoints allow 10,000 accounts a minute and 100,000 an hour.
+- `rank.ts` `rank`: badges are fetched only where they can change the order (see `boundedOrder`). With SBH_FRESH_PARTIAL=1 the fresh window ranks on cached hero stats; an account without stats does not qualify, so the ranking only misses some matches.
+- `rank.ts` `knownHigh`: for the window of later matches, hero stats are asked only for accounts an earlier window's caches mark high, so a new high player is missed and the API budget is not.
 
 ## scripts/train/replays/pair-pawns.ts
 
-- `pair-pawns.ts` `TICKS_ASSUMED`: ticks per second when the result has no tick-rate column.
+- `pair-pawns.ts` `TICK_RATE`: 64 ticks a second; the query's result names no rate.
 - `pair-pawns.ts` `NO_DRAFT`: the id a pawn shows while no draft is open.
 - `pair-pawns.ts` `hexU32`: the demo gives little-endian hex strings such as `4f91272900000000`; numbers pass through.
-- `pair-pawns.ts` `DraftSet`: `r` is the replay round shared by all pawns; `o` the three item ids (0 is an empty slot); `s` seconds on screen. `z` means the options went to zero under the same id, the game clearing a set once a card is taken.
+- `pair-pawns.ts` `DraftSet`: `r` is the replay round shared by all pawns; `o` the three item ids (0 is an empty slot); `s` seconds on screen. Rows whose options went to zero under the same id are the game clearing a set once a card is taken, and are left out.
 - `pair-pawns.ts` `choice`: 4 - rr; the zero-id rr 3 set, an unscored choice 1, is not kept as a set.
 - `pair-pawns.ts` `kept`: null when no option, or two or more, were bought in the set's window.
 - `pair-pawns.ts` `ROUND_GAP_S`: a gap starts a new replay round when rr goes back up or it lasts over this. On the 546 fetched replays, gaps where rr did not go up lasted 17 s at most, and a new round's rr went up after 12 s or more.
@@ -104,7 +98,7 @@
 
 ## scripts/train/replays/read-match.ts
 
-- `read-match.ts` `Purchase`: the metadata's [game_time_s, item_id, sold_time_s, upgrade bits]; the bits are upgrade_info >>> 16 and 3 means enhanced.
+- `repair.ts` `Purchase`: the metadata's [game_time_s, item_id, sold_time_s, upgrade bits]; the bits are upgrade_info >>> 16 and 3 means enhanced.
 - `read-match.ts` `offsetOf`: game time is tick / rate plus the match's offset: the median, over paired sets with exactly one option bought, of that option's first purchase time minus the set's last tick / rate.
 - `read-match.ts` `KEPT_AFTER_S`: a set's window runs from its first tick to this many seconds after its last.
 - `read-match.ts` `creditSets`: a purchase inside two windows is credited to the later-opened set; the kept card is the one option credited, and none or two or more leave it unknown.
@@ -125,7 +119,6 @@
 ## scripts/train/replays/rebuild.ts
 
 - `rebuild.ts` `main`: rebuilds drafts, drafts-fresh and drafts-new from their caches and prints how many sets each repair rule fixed or dropped.
-- `rebuild.ts` `WANT`: a cap on the matches read; unset means as far as the fetch got, and a cache without read.json reads 500.
 - `rebuild.ts` `earlierFrom`: the kept form is the count below the window followed by the ids inside it.
 - `rebuild.ts` `ReadResult`: `missing` names cache files the rebuild needed and did not find, in which case nothing is written; `passed` counts matches with no metadata items or a demo that is not ok.
 - `rebuild.ts` `readCaches`: matches are taken in the fetch's order (order.json) as far as the fetch worked through it (read.json), passing over the same matches the fetch did.
@@ -136,12 +129,12 @@
 - `duel-values.ts` `STAT_OF`: the item properties counted: weapon damage %, fire rate %, clip size (% and flat), bonus health (flat, % of base, max health %), bullet resist %. Only always-on properties count: a property with a condition (`ConditionallyApplied`, an active, a proc, a stack) is left to the fitted hero-item term, because its uptime is not in the data. An item with none of these gets 0.
 - `duel-values.ts` `gunDps`: sustained DPS over a full clip and reload; a burst gun fires `burst` bullets per cycle with `burstGap` between them.
 - `duel-values.ts` `effectiveHealth`: health over (1 - bullet resist), resist capped at 90%.
-- `duel-values.ts` `statsOf`: `enhanced` reads the Enhanced values of the same properties (the game's upgrade bonus on the item).
+- `duel-values.ts` `statsOf`: `enhanced` adds the Enhanced values of the same always-on properties (the game's upgrade bonus on the item). data/duel-values.json was written before conditional properties were left out of the Enhanced sum and is kept, since the shipped fit was made on it: the Enhanced values of ten items in it are too high (Active Reload, Battle Vest, Blood Tribute, Cultist Sacrifice, Heroic Aura, Hollow Point, Kinetic Dash, Unstable Concoction, Warp Stone, Weapon Shielding). `npm run duel` would change them, and then the round fit needs a refit.
 - `duel-values.ts` `duelValue`: rounded to 3 decimals; 0 when a hero has no gun numbers.
 
 ## scripts/train/rounds/
 
-- `lake.py`: the deadlock-api data lake holds match_player rows as parquet behind a DuckLake catalog. The catalog attaches, so base and delta files are both read, but a query through it took too long; the script asks the catalog for the file list and reads each file directly over https, one at a time, keeping Street Brawl rows of matches after the patch. Rows are grouped per match in 32 buckets by match id because one pass ran out of memory. It prints the row and match counts.
+- `lake.py`: the deadlock-api data lake holds match_player rows as parquet. The script reads the lake's file list (v1/manifest.json) and then each file directly over https, one at a time, keeping Street Brawl rows of matches after the patch; a query through the DuckLake catalog took too long. `wanted` takes the base files from the patch on and every later file with rows of those partitions the base does not hold yet. Rows are grouped per match in 32 buckets by match id because one pass ran out of memory. It prints the row and match counts.
 - `fetch.ts` `main`: `npm run rounds:fetch`. Runs lake.py with `uv run --with duckdb`, then turns each match into one line of `build/train/rounds/matches.jsonl.gz`. `--no-pull` skips the lake. The gzip stream is waited on (`drain`), because unbounded writes grew to 6.6 GB.
 - `build.ts` `buildMatch`: a match is kept when it is Unranked, 4 against 4, its round winners end at 3 wins, nobody left, and the buy times split into as many windows as rounds. Each dropped match is counted under its reason.
 - `build.ts` `windowStarts`, `BUY_GAP_S`: the 30 s cluster rule: draft buys more than 30 s after the one before start a new round's window. The pooled buys of all players are tried first, then the player's own.
@@ -158,8 +151,8 @@
 - `fit.ts` `tryRank`: the rank-8 hero against enemy item terms are kept only when Tune log-loss falls by more than 2 paired SE (match-clustered). When kept, the ranked fit is the shipped one: its vectors go into the table (`vecsOf`) and the bootstrap refits it; the facts record the gain either way.
 - `fit.ts` `main`: `--bootstrap-only` reads the vectors and `fit-state.json` of an earlier run and redoes only the bootstrap and the table, since the fits before it take about an hour.
 - `fit.ts` `cardScores`: the score of every hero, plain item and round with no enemy read; the tie margin and the sign cuts are taken over these.
-- `fit.ts` `work`: the bootstrap: 24 refits on Poisson match weights, 60 iterations from the shipped fit, in worker processes, each written to build/train/rounds/boot/ so a restart skips the ones done. The first 6 seeds go on to 240 iterations.
-- `fit.ts` `spreadOf`, `LONG_MOVE`: the SD of each card score over the refits. On the 6 long seeds the median spread at 240 iterations is compared with the one at 60; more than 10% apart and the 240-iteration spreads ship, else the 60-iteration spreads of all 24 seeds. data/win-se.json is the result (`packSe`), and the table's `tie` its median.
+- `fit.ts` `work`: the bootstrap: 24 refits on Poisson match weights (at most 255, the weights being bytes), 60 iterations from the shipped fit, in worker processes, each written whole to build/train/rounds/boot/ (a `.part` file renamed) so a restart skips the ones done. The first 6 seeds go on to 240 iterations. A new full fit empties the folder first, so no refit of an older fit is mixed in.
+- `fit.ts` `bootSpread`, `LONG_MOVE`: the SD of each card score over the refits. On the 6 long seeds the median spread at 240 iterations is compared with the one at 60; more than 10% apart and the 240-iteration spreads ship, else the 60-iteration spreads of all 24 seeds. data/win-se.json is the result (`packSe`), and the table's `tie` its median.
 - `fit.ts` `reachOf`: per round, the Fit matches that reached it; it ships in the table and weights `winScore`.
 - `fit.ts` `termsOf`: folds the duel weight into the hero-item and Enhanced terms; the Enhanced duel gain is the average over heroes, since the table has one Enhanced value per item.
 - `fit.ts` `packed`: tries steps of 1/1000, 1/500, 1/250 and 1/100 logit and keeps the finest that fits 40,000 bytes.
@@ -171,19 +164,18 @@
 
 ## scripts/train/sets.ts
 
-- `sets.ts` `SetRow`: `p` is the player's index in the match's player list; `rerolls` is as the set opened; `min` is game time in minutes, which the mod does not read.
-- `sets.ts` `tokensOf`: the tokens the build-fit model was trained on: ability points as -(bar * 3 + tier), draftable items bought plain.
+- `sets.ts` `SetRow`: `p` is the player's index in the match's player list; `rerolls` is as the set opened; `rer` says whether the set was re-rolled. The two are there for `loop-tools`, which reads them.
+- `sets.ts` `tokensOf`: the tokens the mod's sequence model reads: ability points as -(bar * 3 + tier), draftable items bought plain.
 - `sets.ts` `gameFactsOf`: also the shop facts the repair reads (tiers, components, the set tiers of each round).
 - `sets.ts` `rowsOf`: leaves out sets the repair marked `bad`; re-rolls left is the round's allowance less the sets marked rerolled before it in the round; owned items are draftable items bought before the set's first tick in game time and not sold by then.
-- `sets.ts` `cardKey`: `<id>:1` enhanced, `<id>:0` plain.
-- `sets.ts` `rng`: seeded so the SEs and the random scorer's Y2 are the same on every run.
+- `sets.ts` `rng`: the card deal's own `seeded`, so the SEs are the same on every run.
 - `sets.ts` `windowsOf`, `fitOf`: Fit is the old window's matches from PATCH on and below FIRST_TEST. Every match after the old and fresh windows is New Test, however many arrive; they wait for a later refit. Frozen and fresh Test matches are never fitted on.
 - `sets.ts` `frozenOf`: a Test match read after the Test list was fixed is left out.
 
 ## scripts/train/workers.ts
 
-- `workers.ts` `workerCount`: the mod's call takes about 115 ms a set, so other processes share the work: SBH_WORKERS, else the cores less one, at most 3; 0 for none.
-- `workers.ts` `fromWorkers`: starts the calling script again once per worker with PART and the worker's number; each serves every n-th item (`servePart`) and the answers come back in item order.
+- `workers.ts` `workerCount`: the mod's calls are the cost, so other processes share them: SBH_WORKERS, else the cores less one, at most 3; 0 for none.
+- `workers.ts` `fromWorkers`: starts the calling script again once per worker with PART and the worker's number; each serves every n-th item (`servePart`) and the answers come back in item order. When one worker stops early the others are killed and the run fails; a worker whose parent is gone stops too.
 
 ## scripts/train/yardstick-full.ts
 
