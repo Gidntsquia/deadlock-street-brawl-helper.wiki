@@ -39,7 +39,7 @@
 - `call.ts` `estimateOf`: the dealt sets, their best win values and their mean best pick utility are kept for the last set only. The key is the reads without the bonus reads (card names and Enhanced, round, set, re-rolls, owned, enemies), the seed, and the identity of the input, grades and tables, so a redraw of the same set (a bonus name read, a hover) computes nothing again and a new set replaces the entry. `estimates.made` counts the computations for the test.
 - `call.ts` `pickGap`: the pick gain of one set without the cache, for the report's replay under several seeds.
 - `call.ts` `keepValue`: 2 is the last set with a fitted keep value and 3 the last set of a round; `unpackFit` refuses a keep table without both columns, so no fallback is read here.
-- `call.ts` `winOdds`: the win-value numbers of the re-roll box (best now, expected best, chance of a better card). They are shown, not decided on.
+- `call.ts` `Odds`: the win-value numbers of the re-roll box (best now, expected best, chance of a better card). They are shown, not decided on.
 - `call.ts` `shown`: values leave the call at 3 decimals of a logit, the table's own step, so a logged value is the value the call compared.
 - `call.ts` `callSteps`: the call as a generator that yields once per dealt set, so the game can stop it between sets (`slices.ts`). `callFor` runs the same generator to its end, which is why the sliced and the unsliced call cannot differ. `estimateOf` writes its cache entry only when the last step ends, so a call stopped halfway leaves the entry of the set before.
 - `call.ts` `dealtWinTops`: a card's win value is worked out once per item and Enhanced flag inside one estimate, since the 600 dealt sets repeat the same cards.
@@ -54,7 +54,7 @@
 - `card-deal.ts` `poolOf`: in tiers 1 to 4 a card comes from the Good bucket (items the hero picks more often than the tier's threshold) or the Normal bucket by the tier's shares; tier 5 has no split.
 - `card-deal.ts` `ratesWithout`: `first` and `second` are indexes into the pool of the cards already dealt from it in this set, -1 for none; a bucket with nothing left hands its share to the other.
 - `card-deal.ts` `seeded`: the same seed gives the same numbers in [0, 1), which keeps the re-roll numbers the same on every run.
-- `card-deal.ts` `redraws`: a re-roll deals 3 new cards with each slot's rarity (its tier) and enhanced state kept, leaving out the 3 cards it replaces and the owned items; a deal with an empty slot is left out.
+- `card-deal.ts` `redrawSteps`: a re-roll deals 3 new cards with each slot's rarity (its tier) and enhanced state kept, leaving out the 3 cards it replaces and the owned items; a deal with an empty slot is left out.
 - `card-deal.ts` `redrawSteps`: yields after each dealt set; the deals and their order are those of the loop it replaced, so the seed gives the same sets.
 - `card-deal.ts` `redrawSteps`: each card's pool is found once before the 600 deals and the places taken in a set sit in one array used again for every deal; two cards share a pool when they share a tier.
 - `card-deal.ts` `dealtKey`: one number per item and Enhanced flag, used as the key of everything kept per dealt card inside an estimate; a text key was built about 3,600 times an estimate.
@@ -90,7 +90,7 @@
 - `hero-input.ts` `cls`: `m_strCSSClass` from the local abilities.vdata; '' when the item has none, and the grid then shows `item_passive`.
 - `hero-input.ts` `po`: the same in every hero file, so it is stored once.
 - `hero-input.ts` `imbue`: hero id to item id to a flat list of `[bar 1-4, matches, wins, ...]`.
-- `hero-input.ts` `fitted`: null means the rule call stands.
+- `types.ts` `fitted`: null means the rule call stands.
 - `hero-input.ts` `orders`: hero id to the round that buys each pill in the order of data/ability-orders.json (`npm run abilities`): the one with the best round-win rate in public matches, or the leading high-elo order for a hero with no rated one; a hero without one keeps the model's marks.
 - `hero-input.ts` `inputFor`: turns one hero's packed rows back into the objects `adviseDraft` takes; null when the hero or its numbers are missing. Only the last hero's input is kept.
 
@@ -234,7 +234,7 @@
 
 ## src/draft/panorama/bundled-data.ts
 
-- `bundled-data.ts` `CLASS_NAMES`: every item class name an owned slot may carry, in the data's order; the data itself is packed by scripts/slim.ts.
+- `bundled-data.ts` `CLASS_NAMES`: every item class name an owned slot may carry, in the data's order; the data itself is packed by scripts/build/bundle-data.ts.
 - `bundled-data.ts` `imbueFor`: null when the card is not an imbue item or the hero has no rows.
 
 ## src/draft/panorama/draft-log.ts
@@ -260,7 +260,7 @@
 - `state.ts` `seen`: what the draft screen has seen of the set on show, read and changed by `draft-screen.ts` and `draft-log.ts`: `key` is the three card names joined by `|`, '' while not all three are named.
 - `draft-screen.ts` `newSet`: fires for a new set, a re-roll or the cards going; old plates go at once because a re-roll swaps the names under them, and the new set counts its landings from here.
 - `draft-screen.ts` `matchStart`: a match's first draft starts from nothing, because the stored names and picks belong to the last match.
-- `draft-screen.ts` `adviceFor`: a slot with no name does not stop the call; the line under the cards says which slot is not named.
+- `draft-screen.ts` `advise`: a slot with no name does not stop the call; the line under the cards says which slot is not named.
 - `draft-screen.ts` `advise`, `showAdvice`: the call of a new set runs in slices (`sliced.ts`) and the plates draw when the last slice ends. A signature that changes while the call runs starts the call again without a new draft number; a new set, a spent set or a closed panel drops it (`endJob`). A draft number is taken when the call starts, so a dropped call leaves a gap in the numbers.
 - `draft-screen.ts` `showSet`: on a tick with the signature unchanged the panels found before are used again (`keep`, panels.ts) and the layout is not run; the plates are laid out when they are drawn and once more with the plate log 300 ms later, when the cards have stopped moving.
 
@@ -317,7 +317,7 @@
 ## src/draft/panorama/pip-read.ts
 
 - `pip-read.ts` `pushKids`: pushes children so they come off the stack in order.
-- `pip-read.ts` `walkHud`: walks the whole HUD less the mod's own panel for every panel with id `abilities`, and for `slot_signature_N` panels with pips that sit under none of them.
+- `pip-read.ts` `walkSteps`: walks the whole HUD less the mod's own panel for every panel with id `abilities`, and for `slot_signature_N` panels with pips that sit under none of them.
 - `pip-read.ts` `pipSlots`: the HUD holds more than one `abilities` panel and a second `slot_signature_N` set with no pips, so only one with an `AbilityUpgradePips` child counts. The walk costs 0.2 to 0.9 s, so it runs once per match; slots gone invalid are looked up under their own parents.
 - `pip-read.ts` `pipStates`: indexed ability * 3 + tier - 1; `canUnlock` is not "buyable" (it was seen on 2:2 while 2:1 was not bought), so only `canAffordUpgrade` counts.
 - `pip-read.ts` `readPips`: each point bought since the last read gets an `SBH ability` line and a token on the end of the match's pick order.
