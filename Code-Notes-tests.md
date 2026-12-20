@@ -18,9 +18,13 @@
 - `small-scripts.test.ts` `an unchanged tick`: over 10 unchanged ticks the names script of 0.5.20 made 50 `GetParent` and 10 `FindChildTraverse` calls and the imbue script 50 and 30, counted in the same fake; now they make none. Both logged the same lines as now.
 - `fake-panorama.ts` `testScript`: the bundled draft script on committed data, built once a test file into its own slim file, so the tests need no game install and no file of another test is written over.
 
+## scripts/build/__tests__/compile.test.ts
+
+- `compile.test.ts`: the minified stylesheet keeps its `@keyframes` blocks whole; every release up to 0.5.23 shipped without them.
+
 ## scripts/build/__tests__/draft-screen.test.ts
 
-- `draft-screen.test.ts`: each test plays one case the screen once got wrong: pills built after the first draft, a top bar and item grid the game rebuilds, a re-roll on the first set of a match, and a hover on the second bonus picture. `takeAway` makes a panel invalid with all its children, as the game does when it rebuilds a part of the HUD.
+- `draft-screen.test.ts`: each test plays one case the screen once got wrong: pills built after the first draft, a top bar and item grid the game rebuilds, a re-roll on the first set of a match, and a hover on the second bonus picture. `takeAway` makes a panel invalid with all its children, as the game does when it rebuilds a part of the HUD. Later cases: a draft that closes during a bonus ask, an open hover box on a redrawn call, and pills whose style the game refuses, which get the mod's own panels.
 
 ## scripts/build/__tests__/draft-events.test.ts
 
@@ -35,7 +39,6 @@
 
 - `abilities.test.ts` `two orders with the same count`: order B buys slot 3 in round 1 where A buys slot 4, so B leads on lower slots; the match count is compared before wins or slots.
 - `abilities.test.ts` `rounds as played`: with six points spent round 1 is not closed until a round-2 point is bought.
-- `abilities.test.ts` `the file the mod carries`: Bishop, Knight, Rook and Queen are the plan's names for Solomon's four slots.
 
 ## scripts/train/__tests__/drafts-fetch.test.ts
 

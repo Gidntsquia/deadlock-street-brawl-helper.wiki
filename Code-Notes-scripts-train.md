@@ -6,10 +6,14 @@
 
 ## Constraints
 
+- `sets.ts` `pillTier`: the purchase bits of an ability upgrade: 3, 7 and 15 for the three pills of an ability.
+- `cluster-rate.ts` `clusterRate`: whole matches are drawn again, because the sets of one match are not independent; a SE over single sets would be too small.
+- `fit-tables.ts` `REFIT`: the refit without keep values, for the worker processes. data/fit-table.json is written once, at the end, so a stopped run leaves the old table whole.
+- `rounds/fit.ts` `readState`: a stored vector has one entry per player, so a rounds file with other players cannot use it.
 - `sets.ts` `FIRST_TEST`: the first Test match of the old window; matches below it are Fit, the rest Test, and no fit, table or ability order may read a match from it on.
 - `read-match.ts` `BADGE_MIN`: a player qualifies with badge 70 or more from /v1/players/rank, or a Street Brawl win rate of 55% or more over 100 or more games, and 10 or more earlier games on the hero.
 - `replays/cache.ts` `DIR`: account ids stay in build/; nothing written to data/ or the drafts files' consumers holds one. `SBH_DRAFTS_DIR` points the caches elsewhere, which the restart test uses. Every cache is written to a `.part` file and renamed.
-- `replays/api.ts` `get`: hero-stats and metadata share a budget of 65,000 MB read per IP per hour, and a hero-stats call of 200 accounts reads about 22 MB. It waits out 429 and 503 for up to three hours and retries every other error 10 times; `ApiError` carries the last status.
+- `replays/api.ts` `get`: hero-stats and metadata share a budget of 65,000 MB read per IP per hour, and a hero-stats call of 200 accounts reads about 22 MB. It waits out 429 and 503 for up to three hours and retries other errors 10 times, but a 4xx other than 404, 408 and 429 ends at once; `ApiError` carries the last status.
 - `read-match.ts` `waitBeforePost`: no hour may hold more than 200 demo queries per IP, counted over both windows, and queries are `gap` ms apart.
 
 
@@ -140,7 +144,6 @@
 - `build.ts` `windowStarts`, `BUY_GAP_S`: the 30 s cluster rule: draft buys more than 30 s after the one before start a new round's window. The pooled buys of all players are tried first, then the player's own.
 - `build.ts` `ENHANCED_BITS`: `upgrade_info >>> 16 == 3` marks an Enhanced card, read on shop item ids only; the same bits on an ability id mean something else.
 - `build.ts` `Owned`: [item id, Enhanced, the first round it is owned at the start of, the round it is gone from (9 = never)]. An item bought in round r's draft is owned in round r.
-- `build.ts` `roundsOf`: one round per row: both teams' heroes and items at round start, the score before it, the winner.
 - `read.ts` `windowOf`: Fit is start at or after the patch and match id below FIRST_TEST 149643942; Tune from there to Dec 10; Held-out from Dec 11 00:00 ET (`HELD_FROM`).
 - `data.ts` `RoundSet`: typed arrays, eight seats per match, items as (item index, span) with the span packed as Enhanced, from and until; a Fit of 374,360 matches fits in under 1 GB. Replay-draft matches are left out of Fit so the replay drafts stay a clean check.
 - `model.ts` `lossOf`: P(team 0 wins the round) = sigmoid of the difference of team sums of hero-by-round, hero-item, item-round and Enhanced terms, plus one weight times the summed duel values, a per-round weight on the score lead, and a per-player effect. The score lead and the player effects are controls and do not ship. With rank above 0, the dot product of summed hero vectors with the enemy's summed item vectors is added.

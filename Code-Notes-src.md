@@ -221,7 +221,7 @@
 - `main.ts` `listen`: the tick is started by the game's draft events (`CitadelOpenItemDraft`, `CitadelItemDraftEnterState`) and not by a timer that waits for a draft, so the script does nothing between drafts. `CitadelExitItemDraft` is only logged. Each registration has its own try, because an event name the game does not know may throw: then `SBH event` logs it with `refused: true` and the script draws nothing and polls nothing, so a build whose events are refused is seen in the log and not as a silent mod. These three names are not on the build's refuse list, which holds the purchase events and `SetFocus` that crashed the game.
 - `main.ts` `tick`: stops once the panel reads not visible after it was visible. An event may fire before the panel shows, so the tick waits up to `WAIT_MS` (2 s) for a visible read, looking every `WAIT_S`, then stops. One `visible(ctx)` read at load starts it when the script reloads with a draft open; `openedBy` is then `load`.
 - `main.ts` `pipTimer`: the only timer that runs with the draft closed. It runs while `state.pips.job` is set (ability points owed, marks to follow) and ends when the job clears or the tick starts again. `waitTicks` in `SBH perf` counts hidden ticks with no pip job, which is the idle polling this change removes.
-- `main.ts` `hiddenTick`: the first hidden tick drops a call still in slices, since its plates would have nowhere to show.
+- `main.ts` `hiddenTick`: the first hidden tick drops a call still in slices, since its plates would have nowhere to show. It also ends an open bonus ask: `sbh_ask` left at 1 would keep every item tooltip of the game unseen.
 
 ## src/draft/panorama/bonus-tooltip.ts
 
@@ -240,7 +240,6 @@
 ## src/draft/panorama/draft-log.ts
 
 - `draft-log.ts` `logDraft`: `engineMs` is the work of the call summed over its slices plus the reads before it, `slices` the number of slices, `wallMs` the time from the start of the call to its plates, `openedBy` the event that started the tick or `load`. The log lines moved here from draft-screen.ts to keep that file under the length limit.
-- `state.ts` `seen.pending`: the set and signature whose call is still running in slices.
 
 ## src/draft/panorama/draft-screen.ts
 
@@ -249,7 +248,8 @@
 - `state.ts` `seen.sawAway`: a card of this set was seen away, so the set is being dealt and its plates come as its cards land.
 - `state.ts` `seen.spentKey`: the set a pick or a dismiss was seen on; it is never advised again.
 - `draft-screen.ts` `stale`: per card, already picked or dismissed when its names appeared.
-- `draft-screen.ts` `REVEAL_MS`: the game's DraftOptionRevealDuration; a plate fades in this long after its card takes `reveal`, so cards finish at about 0.6, 1.0 and 1.4 s, rare and legendary later by their anticipation.
+- `draft-screen.ts` `opensMatch`: round 1 choice 1 before any re-roll. The early estimate of that set must not carry the last match's picks, because the call after it starts with none and would estimate again.
+- `bonus-tooltip.ts` `REVEAL_MS`: the game's DraftOptionRevealDuration; a plate fades in this long after its card takes `reveal`, so cards finish at about 0.6, 1.0 and 1.4 s, rare and legendary later by their anticipation. `isShown` is the one test for it.
 - `draft-screen.ts` `REVEAL_WAIT_MS`: a set whose cards were never seen away shows its plates this long after the third card landed.
 - `draft-screen.ts` `CARD_CLS`: the card classes watched; each change is logged as `SBH card` with the ms since the names changed.
 - `warm.ts` `warm`: a new hero's engine input, letters and imbue list are built in a `setup` job before the first draft needs them (the letters come from the fitted table, since no letter table is shipped). When it ends and no set's cards are known, a `warm` job calls a practice set of the hero's first three tier-1 items with one re-roll left and throws the call away. That first estimate is the slow one: the script engine has not run the code before and the per-hero tables are not built, and in round 1 it used to land on the first real set. The practice set differs from any dealt set, so the first real call is worked out as before; the estimate count rises by 1.
@@ -309,8 +309,8 @@
 - `pip-marks.ts` `stylePill`: the fill is set first and its refusal sends the mark to an overlay; each extra is set on its own so one the game refuses does not cost the others, and its name goes into `refused`.
 - `pip-marks.ts` `pointRate`: null when the hero's model has no ability points; asked once per length of the plan, each planned point going on the end of the picks as if bought.
 - `pip-marks.ts` `diag`: per pip not marked, how far the search got: slot, pill, a spare panel of the mod, and both places.
-- `pip-marks.ts` `markOne`: keeps the mark from the last pass when the pill and its look have not changed.
-- `pip-marks.ts` `markPips`: uses the hero's order in data/ability-orders.json where it has one, else the model's marking; with the mod's panels missing nothing is marked but the plan is still logged. `retry` counts passes: after a draft whose pills were not all found the HUD is walked again after 1, 3 and 8 s (`retryPips`), since the game may build the pills after the first draft opens.
+- `pip-marks.ts` `markOne`: keeps the mark from the last pass when the pill and its look have not changed. An overlay takes a spare panel no kept mark holds, so marks that left the plan are dropped first.
+- `pip-marks.ts` `markPips`: uses the hero's order in data/ability-orders.json where it has one, else the model's marking; with the mod's panels missing nothing is marked but the plan is still logged. `retry` counts passes: after a draft whose pills were not all found the HUD is walked again after 1, 3 and 8 s (`retryPips`), since the game may build the pills after the first draft opens. The walk figures belong to the first pips line after a walk; later lines say 0.
 - `pip-marks.ts` `pipTrack`: runs 4 times a second; with points owed the pills are read and marks redone when a pill changed, and with none owed they are read only while the draft panel is up.
 - `pip-marks.ts` `watchPips`: a new round clears the marks.
 
@@ -336,7 +336,7 @@
 - `plates.ts` `lostPanels`: panels go missing after a game update that renames the draft panel or a broken install; then nothing is drawn but the call is still worked out and logged.
 - `plates.ts` `layout`: a slot is as wide as the distance between cards, never over a neighbour's slot; the re-roll call shows with the third card, like the plates.
 - `plates.ts` `drawPlate`: plate, ring and veil come when that card's reveal ends and ease in through sb_helper.css; the plate has a sign cell and an Enhanced cell only: the bonus and imbue cells are gone because the win value reads neither, while the imbue suggestion still goes to the picker popup and the `SBH imbue` log line; glow and take plate wear the card's category colour.
-- `plates.ts` `showTip`: the re-roll plate's box shows only on a called re-roll; the box widens up to 640 px because bonus rows are longer than the 300 px the other rows fit in.
+- `plates.ts` `showTip`: the re-roll plate's box shows only on a called re-roll; the box widens up to 640 px because bonus rows are longer than the 300 px the other rows fit in. `drawPlates` fills an open box again, since a bonus name read under the cursor changes its numbers.
 - `plates.ts` `pollHover`: in some matches no plate mouse event fired, so each tick the plates are also asked for their hover style and the mouse position is tested against their boxes.
 - `plates.ts` `logPlates`: logged once per draft, 300 ms after the plates are drawn; the report counts the plates placed from it.
 
@@ -369,7 +369,7 @@
 
 ## src/names/sb_helper_names.js
 
-- `sb_helper_names.js` `tick`: a tooltip counts again each time it opens, because the draft script empties the store when a match starts; while `sbh_ask` is set the item tooltip stays unseen so the draft script can read a bonus name from it. After the ask ends (`hideForAsk`) the tooltip stays unseen until it has been closed for 10 ticks (0.3 s) or shows another name: the draft script sends the mouseout and clears `sbh_ask` in the same step, and in 0.5.21 the tooltip came back to full opacity while the game was still fading it out, so it flashed with no cursor on the card.
+- `sb_helper_names.js` `tick`: a tooltip counts again each time it opens, because the draft script empties the store when a match starts; while `sbh_ask` is set the item tooltip stays unseen so the draft script can read a bonus name from it. After the ask ends (`hideForAsk`) the tooltip stays unseen until it has been closed for 10 ticks (0.3 s) or shows another name: the draft script sends the mouseout and clears `sbh_ask` in the same step, and in 0.5.21 the tooltip came back to full opacity while the game was still fading it out, so it flashed with no cursor on the card. A popup names its item in one of two labels; the one that held a name is kept, or every tick would look for the other.
 - `sb_helper_names.js` `tick`: the HUD root, the panel type and the name labels are read once at load; a label is found again only when its text reads null. Before, every tick walked 5 parents and searched for a label, 33 times a second in the tooltip. After the ask ends (`hideForAsk`) the tooltip stays unseen until it has been closed for 10 ticks (0.3 s) or shows another name: the draft script sends the mouseout and clears `sbh_ask` in the same step, and in 0.5.21 the tooltip came back to full opacity while the game was still fading it out, so it flashed with no cursor on the card.
 
 ## src/shared

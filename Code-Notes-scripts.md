@@ -20,7 +20,7 @@
 - `bundle-data.ts` `topFields`: one reader of a named field of each top-level entry of the decompiled abilities.vdata: `m_strCSSClass` for the class rows ('' when an item has none) and `m_TargetAbilityEffectsToApply` for the imbue flags.
 - `bundle-data.ts` `imbueFlags`: true when the item cannot go on ability 4, for every item whose `m_TargetAbilityEffectsToApply` is an imbue flag.
 - `bundle-data.ts` `imbueData`: only imbue items and only the hero's own four abilities, by bar number.
-- `bundle-data.ts` `abilityOrders`: read from data/ability-orders.json (npm run abilities); {} before that file is made.
+- `bundle-data.ts` `abilityOrders`: read from data/ability-orders.json (npm run abilities). A missing file stops the build, or the mod would mark pills by the model without a word.
 - `bundle-data.ts` `pillRoundsOf`: the app's `tiers` come as [tier 3, tier 2, tier 1]; null with no reliable order.
 - `bundle-data.ts` `idIndex`: hands out each item id's place in the shared id list the packed rows point into.
 - `bundle-data.ts` `heroStats`: the enhanced rows pooled over all heroes are stored once.
@@ -40,7 +40,7 @@
 - `compile.ts` `parseXml`: parses only the small XML subset the snippets use: elements and double-quoted attributes.
 - `compile.ts` `NodeMaker`: builds nodes shaped like ones already in the tree (array and line/column shapes are cloned from it) and numbers new source lines after the highest in use.
 - `compile.ts` `patchLayoutFile`: only the layout tree (LaCo block) changes; the other blocks stay as they were.
-- `compile.ts` `minifyCss`: the game's compiled stylesheets carry no comments and the form `selector{name: value;}`.
+- `compile.ts` `minifyCss`: the game's compiled stylesheets carry no comments and the form `selector{name: value;}`. An `@keyframes` block holds blocks of its own and the game writes it as `@keyframes 'Name'{0%{...}...}`; the build compares the decompiled sheet with the source, because a plain `selector{...}` match once dropped every animation.
 - `compile.ts` `DepNames`: `source` is a source file name such as panorama/styles/sb_proof.css; `resource` is the resource name without _c; `rename` gives the compiler-version entry's old name and what it becomes.
 - `compile.ts` `dependencies`: takes the RED2 dependency block of one of the game's files and renames it to describe one of the mod's.
 - `compile.ts` `compileStyle`: writes PanoramaStyle version 3; the template can be any compiled game layout.
@@ -107,7 +107,7 @@
 - `patch.ts` `script`: an s2r:// path; a <scripts> block is created when the layout has none.
 - `patch.ts` `snippet`: placed as the last children of the top panel so it draws over the rest.
 - `patch.ts` `stripBanner`: the compiler wants layout XML with no decompiler banner.
-- `patch.ts` `badUiStrings`: UI strings must not carry an exclamation mark, emoji, em dash, arrow or middle dot.
+- `patch.ts` `badUiStrings`: UI strings must not carry an exclamation mark, emoji, em dash, arrow or middle dot. A script is read through the TypeScript parser, so template and double-quoted strings count and code such as `!x` does not.
 
 ## scripts/build/resource.ts
 
@@ -170,7 +170,8 @@
 ## scripts/report/boxes-page.ts
 
 - `boxes-page.ts` `centsOf`: reads a hover line such as `Label -1.65` as hundredths.
-- `boxes-page.ts` `drawnOf`: every `SBH draft` line is one drawing of the plates, because a set is drawn again when an owned item or a bonus name is read.
+- `boxes-page.ts` `drawnOf`: every `SBH draft` line is one drawing of the plates, because a set is drawn again when an owned item or a bonus name is read. Draft numbers start again at each load of the mod, so a set is its load and number.
+- `boxes-page.ts` `BOX_ROWS`: the label rows draft.xml gives the hover box; a box with more lines would be cut in the game. A card that uses up a part has 5 rows, and the pick value and a note can follow.
 - `boxes-page.ts` `drawOne`: the suggested card is the highest win value, the first slot on a tie, which is the card the plates would mark with no re-roll; the script exits 1 when a best-now line is not that card's box total.
 - `boxes-page.ts` `drawings`: the caches are filled by one call before any is timed.
 - `boxes-page.ts` `abilityReplay`: replays the log's `SBH ability` lines a round at a time against the marks at the round's start, each match with its own hero; the script exits 1 when a round's marks are not its purchases.
@@ -204,6 +205,7 @@
 ## scripts/report/lag.ts
 
 - `lag.ts` `lagMatches`: a match starts at an `SBH start` line or at a first draft of round 1 (round 1, choice 1, not a redraw), because one load of the script can span several matches. A perf line counts for the match before it.
+- `log.ts` `matchOpener`: a match opens at round 1 choice 1 after a set that was not; a re-roll logs round 1 choice 1 a second time in the same match.
 - `lag.ts` `BEFORE`: the 0.5.20 figures of logs/console-2026-12-16-1827.log, for the calls with a re-roll left: the call's work median 784.5 and max 1,179 ms on new sets, 725 on redraws, the longest tick 226, 794 and 873 ms and the ticks of 8 ms or more 1, 8 and 8 in its three perf lines, the pill walk 724 ms in one step.
 - `lag-rounds.ts` `detailMd`: per round of a match, the ticks, the ticks of 4 ms and of 8 ms or more, the longest tick, the jobs with their pieces over 4 ms and the longest piece, from the `SBH perf` and `SBH job` lines. The user reported lag spikes in round 1 only, and a per-match figure hid them.
 - `lag-rounds.ts` `detailMd`, `What the slow moments were doing`: one row per phase and part from the `SBH slow` lines and the `slow` lists of the `SBH job` lines, with the count and the longest; `none` when a match has no slow moment.
