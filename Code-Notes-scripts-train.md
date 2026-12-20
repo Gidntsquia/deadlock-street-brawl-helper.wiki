@@ -85,7 +85,7 @@
 - `rank.ts` `heroStats`: asked 200 accounts per call, 4 calls at once.
 - `rank.ts` `badges`: asked 500 per call; the rank endpoints allow 10,000 accounts a minute and 100,000 an hour.
 - `rank.ts` `rank`: badges are fetched only where they can change the order (see `boundedOrder`). With SBH_FRESH_PARTIAL=1 the fresh window ranks on cached hero stats; an account without stats does not qualify, so the ranking only misses some matches.
-- `rank.ts` `knownHigh`: for the window of later matches, hero stats are asked only for accounts an earlier window's caches mark high, so a new high player is missed and the API budget is not.
+- `rank.ts` `knownHigh`: for the window of later matches, hero stats are asked only for accounts an earlier window's caches mark high, so a new high player is missed and the API budget is not. `qual-ranks.json` holds the badges a command since removed had fetched; it is kept in the cache folder, and no script makes it again.
 
 ## scripts/train/replays/pair-pawns.ts
 
