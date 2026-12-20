@@ -17,6 +17,10 @@
 
 - `small-scripts.test.ts` `5 a tick`, `3 a tick`: counted by running the scripts of 0.5.20 in the same fake: over 10 unchanged ticks the names script made 50 `GetParent` and 10 `FindChildTraverse` calls, the imbue script 50 and 30. Both logged the same lines as now.
 
+## scripts/build/__tests__/draft-screen.test.ts
+
+- `draft-screen.test.ts`: each test plays one case the screen once got wrong: pills built after the first draft, a top bar and item grid the game rebuilds, a re-roll on the first set of a match, and a hover on the second bonus picture. `takeAway` makes a panel invalid with all its children, as the game does when it rebuilds a part of the HUD.
+
 ## scripts/build/__tests__/draft-events.test.ts
 
 - `draft-events.test.ts` `draftHud`: the smallest HUD the draft script advises on: a top bar with the round label and both teams, and a draft panel with the mod's own panels and the first set of `LOGGED`. The real bundle runs in it, so the events, the slices and the kept panels are tested as shipped.

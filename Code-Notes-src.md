@@ -6,8 +6,8 @@
 
 ## Constraints
 
-- `hud.ts` `ATTR`: scripts of different layouts share no variables, so the draft, names and imbue scripts pass data through attributes on the topmost HUD panel, which also outlive a reload of the draft script.
-- `panels.ts` `tryGet`: a panel the game has removed throws on any read and the draft script must keep ticking, so every panel call goes through it; a throw or an unset value becomes null.
+- `attributes.ts` `ATTR` (src/shared): scripts of different layouts share no variables, so the draft, names and imbue scripts pass data through attributes on the topmost HUD panel, which also outlive a reload of the draft script.
+- `panel_walk.ts` `tryGet`: a panel the game has removed throws on any read and the mod's scripts must keep ticking, so every panel call goes through it; a throw or an unset value becomes null.
 - `bonus-tooltip.ts` `askBonus`: a script can read nothing of a card's bonus picture, but the game's item tooltip names the item, so the name comes from the tooltip, pointed at by the player or opened unseen.
 - `hud.ts` `ownedSlots`: the HUD's panel ids and classes are the game's own and undocumented, so each read checks what it gets.
 - `log.ts` `say`: writes `SBH <kind> <part>/<parts>: <text>` in parts of 400 characters; `npm run report` reads these lines, so everything a step learns is logged this way.
@@ -91,7 +91,7 @@
 - `hero-input.ts` `po`: the same in every hero file, so it is stored once.
 - `hero-input.ts` `imbue`: hero id to item id to a flat list of `[bar 1-4, matches, wins, ...]`.
 - `hero-input.ts` `fitted`: null means the rule call stands.
-- `hero-input.ts` `orders`: hero id to the round that buys each pill in its most common high-elo order; a hero without one keeps the model's marks.
+- `hero-input.ts` `orders`: hero id to the round that buys each pill in the order of data/ability-orders.json (`npm run abilities`): the one with the best round-win rate in public matches, or the leading high-elo order for a hero with no rated one; a hero without one keeps the model's marks.
 - `hero-input.ts` `inputFor`: turns one hero's packed rows back into the objects `adviseDraft` takes; null when the hero or its numbers are missing. Only the last hero's input is kept.
 
 ## src/draft/core/imbue.ts
@@ -135,7 +135,7 @@
 - `rule.ts` `enhancedBeats`: the tier term alone had a plain card one tier up beat every enhanced card (enhanced Radiant Regeneration on Victor wins 54.6% of 6217, plain Indomitable 53.8%). An enhanced copy that wins more scores above by the gap, 10 per win-rate point in ten.
 - `rule.ts` `bestOf`: the engine's order breaks a tie in plate score.
 - `rule.ts` `CLOSE_CALL_CENTS`: with no fitted table and no re-roll called, a second card within this many hundredths of the first is marked as well.
-- `rule.ts` `ruleCall`: `dealt` carries the engine's scores of a set dealt for the re-roll box, which then gets no advice and no re-roll numbers of its own. With an unread card, only a card above what the unread one could be is taken. An unread bonus counts as an average until the player hovers the picture, so the plate gets a note asking for the hover.
+- `rule.ts` `ruleCall`: With an unread card, only a card above what the unread one could be is taken. An unread bonus counts as an average until the player hovers the picture, so the plate gets a note asking for the hover.
 - `rule.ts` `withMoves`, `rankOf`: kept per ranked list in a WeakMap, because one estimate asks for the same card's rows and rank in many dealt sets; the entry goes when the list does.
 
 ## src/draft/core/scoring.ts
@@ -152,10 +152,10 @@
 
 ## src/draft/core/sequence-model.ts
 
-- `sequence-model.ts` `Token`: an item id (positive) or an ability point as -(ability * 3 + tier), ability 0-3, tier 1-3. The model is a one-layer GRU per hero trained by scripts/train/train.py; here it only runs forward.
+- `sequence-model.ts` `Token`: an item id (positive) or an ability point as -(ability * 3 + tier), ability 0-3, tier 1-3. The model is a one-layer GRU per hero trained by a script that is no longer in the repository; here it only runs forward.
 - `sequence-model.ts` `weights`: int8 weights in base64, tensors in this order: emb (V+1 x E, row V starts a match), wih (3H x E), whh (3H x H), bih (3H), bhh (3H), wout (V x H), bout (V).
 - `sequence-model.ts` `HeroModel`: `scales` holds one scale per tensor (weight = int8 * scale); `abilities` says whether the hero's training rows held ability points.
-- `sequence-model.ts` `ModelFile`: `version` is the trained file's own and is not packed into the mod; a token's index in `tokens` is its output row.
+- `sequence-model.ts` `ModelFile`: a token's index in `tokens` is its output row.
 - `sequence-model.ts` `int8Of`: decodes base64 by hand because Panorama's script has no atob.
 - `sequence-model.ts` `stepGru`: uses PyTorch's gate order r, z, n.
 - `sequence-model.ts` `nextLogits`: keeps the last answer because the re-roll box asks for the same picks once per dealt set; null with no model for the hero.
@@ -189,7 +189,6 @@
 - `types.ts` `sign`: one of the win table's five signs, or `?` when the rule call stands.
 - `types.ts` `ModelRow`: `cents` are hundredths of a logit of round-win chance.
 - `types.ts` `gain`: null with no re-roll left or an unread card; `best`, `expected`, `chance` and `deals` are null with no win table or no deal.
-- `types.ts` `bonusCounted`: false when the owned item a bonus replaces has no name, so the bonus is not counted; `bonus` itself is net of the owned items the card uses up.
 - `types.ts` `nums`: the rows unrounded, in points, as the fitted table reads them; absent on an unscored card.
 - `types.ts` `ROW_KEYS`: the keys of `Plate.nums`; their order is the fitted table's input order.
 - `types.ts` `setAt`: the round's set a choice is in, 0 to 2.
@@ -228,7 +227,7 @@
 
 - `bonus-tooltip.ts` `bonusTips`: keyed `key:slot` per card of a set; holds the bonus item names the game's tooltip showed for that card.
 - `bonus-tooltip.ts` `askTries`: asks spent per bonus picture, keyed `key:slot:n`; `askRefunds` counts the refunded ones the same way. The `try` of a `bonusask` line is their sum.
-- `bonus-tooltip.ts` `watchBonusTip`: a hovered card keeps its hover style while the cursor is on its bonus picture, so a tooltip naming an item that is none of the three cards and not owned names that card's bonus.
+- `bonus-tooltip.ts` `watchBonusTip`: a hovered card keeps its hover style while the cursor is on its bonus picture, so a tooltip naming an item that is none of the three cards and not owned names that card's bonus. Of two bonus pictures the one that carries the hover style gets the name; with neither it goes to the first picture that has none.
 - `bonus-tooltip.ts` `panelEvent`: with a card's tooltips on, the game stores an `onmouseover` action on each bonus picture that opens the item tooltip; `DispatchPanelEvent` runs a stored action by name. The script runs it, reads the name, then runs `onmouseout`; cursor, picture and card are not touched.
 - `bonus-tooltip.ts` `askBonus`: reads the panels into an `AskSet` and carries out the move `bonusAsk` returns. The mouseover goes out one tick after `sbh_ask` is set, because the names script keeps the tooltip unseen only while that attribute is set.
 - `bonus-tooltip.ts` `bonusRead`: one entry per `hasBonusN` class on the card; an entry the tooltip has not named yet is scored as the average of the items the bonus can be.
@@ -241,14 +240,14 @@
 ## src/draft/panorama/draft-log.ts
 
 - `draft-log.ts` `logDraft`: `engineMs` is the work of the call summed over its slices plus the reads before it, `slices` the number of slices, `wallMs` the time from the start of the call to its plates, `openedBy` the event that started the tick or `load`. The log lines moved here from draft-screen.ts to keep that file under the length limit.
-- `draft-log.ts` `seen.pending`: the set and signature whose call is still running in slices.
+- `state.ts` `seen.pending`: the set and signature whose call is still running in slices.
 
 ## src/draft/panorama/draft-screen.ts
 
 - `draft-screen.ts` `logBonusOwned`: when a picked card had a bonus picture with no name read, the items owned at the next set that were not owned before and are not the picked item are the bonus; `SBH bonusowned` logs them under the pick's draft number. With nothing gained it waits one more draft, then logs an empty name.
 - `draft-screen.ts` `revealOn`: per card, when it landed; the game keeps `reveal` on a card for about 300 ms only, and 0 means the card is away.
-- `draft-screen.ts` `sawAway`: a card of this set was seen away, so the set is being dealt and its plates come as its cards land.
-- `draft-screen.ts` `spentKey`: the set a pick or a dismiss was seen on; it is never advised again.
+- `state.ts` `seen.sawAway`: a card of this set was seen away, so the set is being dealt and its plates come as its cards land.
+- `state.ts` `seen.spentKey`: the set a pick or a dismiss was seen on; it is never advised again.
 - `draft-screen.ts` `stale`: per card, already picked or dismissed when its names appeared.
 - `draft-screen.ts` `REVEAL_MS`: the game's DraftOptionRevealDuration; a plate fades in this long after its card takes `reveal`, so cards finish at about 0.6, 1.0 and 1.4 s, rare and legendary later by their anticipation.
 - `draft-screen.ts` `REVEAL_WAIT_MS`: a set whose cards were never seen away shows its plates this long after the third card landed.
@@ -258,7 +257,7 @@
 - `draft-screen.ts` `watchPicks`: a card already gone when its names came does not spend the set.
 - `draft-screen.ts` `advise`: on the first draft since the script loaded, a round past 1 means the game was restarted or the HUD reloaded mid-match.
 - `draft-screen.ts` `showSet`: names must hold one more tick because the game may set the three labels a frame apart. Plates come when the third card lands; only a set never seen away waits, so no plate sits on an old card.
-- `draft-screen.ts` `seen`: what the screen has seen of the set on show, kept in the module because nothing else reads it: `key` is the three card names joined by `|`, '' while not all three are named.
+- `state.ts` `seen`: what the draft screen has seen of the set on show, read and changed by `draft-screen.ts` and `draft-log.ts`: `key` is the three card names joined by `|`, '' while not all three are named.
 - `draft-screen.ts` `newSet`: fires for a new set, a re-roll or the cards going; old plates go at once because a re-roll swaps the names under them, and the new set counts its landings from here.
 - `draft-screen.ts` `matchStart`: a match's first draft starts from nothing, because the stored names and picks belong to the last match.
 - `draft-screen.ts` `adviceFor`: a slot with no name does not stop the call; the line under the cards says which slot is not named.
@@ -267,19 +266,19 @@
 
 ## src/draft/panorama/hud.ts
 
-- `hud.ts` `names`: the attribute sb_helper_names.js fills with item names the tooltip, sell popup and quickbuy rows showed this match.
-- `hud.ts` `seq`: this match's picks in order as model tokens, joined by `,`.
-- `hud.ts` `imbue`: the hero's imbue suggestions as `item name=bar number` joined by `|`, read by the imbue picker's script.
-- `hud.ts` `tip`: the item the game's tooltip shows now, written by sb_helper_names.js.
-- `hud.ts` `ask`: set while the draft script asks a bonus picture for its tooltip, so the names script keeps that tooltip unseen.
+- `attributes.ts` `names`: the attribute sb_helper_names.js fills with item names the tooltip, sell popup and quickbuy rows showed this match.
+- `attributes.ts` `seq`: this match's picks in order as model tokens, joined by `,`.
+- `attributes.ts` `imbue`: the hero's imbue suggestions as `item name=bar number` joined by `|`, read by the imbue picker's script.
+- `attributes.ts` `tip`: the item the game's tooltip shows now, written by sb_helper_names.js.
+- `attributes.ts` `ask`: set while the draft script asks a bonus picture for its tooltip, so the names script keeps that tooltip unseen.
 - `hud.ts` `TYPE_CLASS`: pairs the item grid's category classes with the names the app's data gives them.
 - `hud.ts` `heroIdOf`: reads the `heroid` property of a top-bar player's CitadelHeroBadge; it is 0 before the badge has one.
 - `hud.ts` `roundText`: in citadel_hud_top_bar.xml the round label has a class but no id, and logs show both "ROUND n" and "Round n", so the box's labels are tested last first for a digit and the class or word; kept once found.
 - `hud.ts` `slotCls`: the class each grid slot carried at the last read, tried first next time.
 - `hud.ts` `localized`: an unresolved localization token comes back with its braces, so text holding `{`, `}` or `#` is treated as empty.
 - `hud.ts` `storedNames`: the attribute holds names joined by `|`.
-- `hud.ts` `hudRoot`: the topmost panel of the HUD, found once by climbing from the draft panel.
-- `hud.ts` `kept`: panels found from the HUD root are kept because searching the whole HUD every tick costs the game time; a missing one is looked for again, since the game builds parts of the HUD after the draft script loads.
+- `hud.ts` `hudRoot`: the topmost panel of the HUD, found once by climbing from the draft panel (`topOf`, panel_walk.ts).
+- `hud.ts` `kept`: panels found from the HUD root are kept because searching the whole HUD every tick costs the game time; a missing one is looked for again, since the game builds parts of the HUD after the draft script loads, and so is one that is no longer valid, since the game rebuilds parts of it.
 - `hud.ts` `roundOf`: `ROUND 2` gives 2; 0 when it does not read.
 - `hud.ts` `choiceOf`: `CHOICE 2 OF 3` gives 2; 0 when it does not read.
 - `hud.ts` `rerollsOf`: `1 Re-Roll Remaining` gives 1, a depleted panel 0, and null when neither reads.
@@ -305,13 +304,13 @@
 - `pip-marks.ts` `AP`: the game's ability point colour (apCurrencyColor); the constant after it is the game's off-black for a marked pill.
 - `pip-marks.ts` `PIP_STYLE`: an off-white edge, a glow outside it and a third larger than the game's pill; these do not depend on the fill, which the game's own "can upgrade" look painted over.
 - `pip-marks.ts` `UPGRADE_CLS`: the classes the game puts on a buyable pill; logged on each mark so the report counts the marks the game agreed with.
-- `pip-marks.ts` `placeOver`: when the game's pill is not found, the mod's pill goes over its third of the pip column.
+- `pip-marks.ts` `placeOver`: when the game refuses the pill's style, the mod's own pill goes over the game's. Marks are only planned once all 12 pills were found, so a missing pill needs no case here.
 - `pip-marks.ts` `flashOf`: the game's `.upgradeReadyFlash` child fills a buyable pill with a pulsing light green over its fill and edge, so it is hidden on a marked pill.
 - `pip-marks.ts` `stylePill`: the fill is set first and its refusal sends the mark to an overlay; each extra is set on its own so one the game refuses does not cost the others, and its name goes into `refused`.
 - `pip-marks.ts` `pointRate`: null when the hero's model has no ability points; asked once per length of the plan, each planned point going on the end of the picks as if bought.
-- `pip-marks.ts` `diag`: per pip not marked, how far the search got: slot, pip column, pill, a spare panel of the mod, and both places.
+- `pip-marks.ts` `diag`: per pip not marked, how far the search got: slot, pill, a spare panel of the mod, and both places.
 - `pip-marks.ts` `markOne`: keeps the mark from the last pass when the pill and its look have not changed.
-- `pip-marks.ts` `markPips`: uses the hero's most common high-elo order where the data carries one, else the model's marking; with the mod's panels missing nothing is marked but the plan is still logged. `retry` counts passes with pips not all found.
+- `pip-marks.ts` `markPips`: uses the hero's order in data/ability-orders.json where it has one, else the model's marking; with the mod's panels missing nothing is marked but the plan is still logged. `retry` counts passes: after a draft whose pills were not all found the HUD is walked again after 1, 3 and 8 s (`retryPips`), since the game may build the pills after the first draft opens.
 - `pip-marks.ts` `pipTrack`: runs 4 times a second; with points owed the pills are read and marks redone when a pill changed, and with none owed they are read only while the draft panel is up.
 - `pip-marks.ts` `watchPips`: a new round clears the marks.
 
@@ -323,7 +322,7 @@
 - `pip-read.ts` `pipStates`: indexed ability * 3 + tier - 1; `canUnlock` is not "buyable" (it was seen on 2:2 while 2:1 was not bought), so only `canAffordUpgrade` counts.
 - `pip-read.ts` `readPips`: each point bought since the last read gets an `SBH ability` line and a token on the end of the match's pick order.
 - `pip-read.ts` `costLabel`: the cost label sits a few levels down inside a pill.
-- `pip-read.ts` `walkSteps`, `WALK_STEP`: the once-a-match walk of the HUD yields every 40 panels and runs in pieces of `SLICE_MS` (4 ms) over the ticks (`walkPending`); before it was cut up it took 724 ms in one step. The pill marks of a match's first draft come when the walk ends, a few ticks later. `pipSlots` finishes the walk in one go if something asks for the slots before that.
+- `pip-read.ts` `walkSteps`, `WALK_STEP`: the once-a-match walk of the HUD yields every 40 panels and runs in pieces of `SLICE_MS` (4 ms) over the ticks (`walkOn`, true while it is unfinished); before it was cut up it took 724 ms in one step. The pill marks of a match's first draft come when the walk ends, a few ticks later. `pipSlots` finishes the walk in one go if something asks for the slots before that.
 
 ## src/draft/panorama/plates.ts
 
@@ -344,7 +343,7 @@
 ## src/draft/panorama/sliced.ts
 
 - `sliced.ts` `runJob`: runs each piece from `$.Schedule(0, ...)`, which the game runs on a later frame, so frames are drawn between pieces. One job at a time: a new job or `cancelJob` makes the old one stop at its next piece. The kinds are `setup` (a new hero's input and letters), `warm` (the practice estimate), `ahead` (the estimate before the cards show) and `call`.
-- `sliced.ts` `logEnd`: every job writes one `SBH job` line when it ends, is replaced or the panel closes: kind, draft, round, slices, workMs, maxSliceMs, over4ms, over8ms, wallMs, end, the tick's phase, `drawMs` (the time its `done` took, which is the plates being drawn for a call), `estimates` (the count made since load) and `slow`, up to 20 pieces of 8 ms or more as `[ms, phase]`. The user reported lag the old log could not place; this line says which job, and how much of it, ran in pieces that were too long.
+- `sliced.ts` `logEnd`: every job writes one `SBH job` line when it ends, fails, is replaced or the panel closes: kind, draft, round, slices, workMs, maxSliceMs, over4ms, over8ms, wallMs, end, the tick's phase, `drawMs` (the time its `done` took, which is the plates being drawn for a call), `estimates` (the count made since load) and `slow`, up to 20 pieces of 8 ms or more as `[ms, phase]`. The user reported lag the old log could not place; this line says which job, and how much of it, ran in pieces that were too long.
 - `sliced.ts` `finished`: the result is handed over on a frame of its own, so drawing the plates never shares a frame with the last piece of the call.
 
 ## src/draft/panorama/state.ts
@@ -357,7 +356,7 @@
 ## src/imbue/sb_helper_imbue.js
 
 - `sb_helper_imbue.js` `tick`: the script of the imbue picker popup; it fills the suggested ability's option in the game's ability point colour, reading the suggestions from the HUD attribute the draft script leaves. Every popup is logged, suggested or not.
-- `sb_helper_imbue.js` `tick`: the HUD root, the menu, the options box and the name label are found once and kept (`kept`, panel_walk.js); the suggestions attribute is read once each time the popup opens. Before, every tick walked 5 parents and made 3 `FindChildTraverse` calls, 10 times a second for the whole match.
+- `sb_helper_imbue.js` `tick`: the HUD root, the menu, the options box and the name label are found once and kept (`kept`, panel_walk.ts); the suggestions attribute is read once each time the popup opens. Before, every tick walked 5 parents and made 3 `FindChildTraverse` calls, 10 times a second for the whole match.
 
 ## src/layout/sb_helper.css
 
@@ -373,12 +372,12 @@
 - `sb_helper_names.js` `tick`: a tooltip counts again each time it opens, because the draft script empties the store when a match starts; while `sbh_ask` is set the item tooltip stays unseen so the draft script can read a bonus name from it. After the ask ends (`hideForAsk`) the tooltip stays unseen until it has been closed for 10 ticks (0.3 s) or shows another name: the draft script sends the mouseout and clears `sbh_ask` in the same step, and in 0.5.21 the tooltip came back to full opacity while the game was still fading it out, so it flashed with no cursor on the card.
 - `sb_helper_names.js` `tick`: the HUD root, the panel type and the name labels are read once at load; a label is found again only when its text reads null. Before, every tick walked 5 parents and searched for a label, 33 times a second in the tooltip. After the ask ends (`hideForAsk`) the tooltip stays unseen until it has been closed for 10 ticks (0.3 s) or shows another name: the draft script sends the mouseout and clears `sbh_ask` in the same step, and in 0.5.21 the tooltip came back to full opacity while the game was still fading it out, so it flashed with no cursor on the card.
 
-## src/shared/panel_walk.js
+## src/shared
 
-- `panel_walk.js` `top`: the names and imbue scripts are plain scripts with no imports; the build bundles this file into each with esbuild, so the panel walk has one copy.
+- `panel_walk.ts` `topOf`: the draft, names and imbue scripts each run in a layout of their own; the build bundles this file into each with esbuild, so the panel walk has one copy.
 
 - `fit-table.ts` `fitCardsOf`: after the two inputs against the best other card come the set of the round (2 or 3) times the card's tier, and the count of owned Enhanced items times the card's tier and times whether the card is Enhanced. A value that is the same for every card of a set cannot move a choice among them, so each is multiplied by something of the card. They are appended last so a table fitted without them still scores (`utility` reads only as many inputs as the table has weights).
-- `panel_walk.js` `kept`: a panel found once under a parent and found again only when a read of it gives null, which is what a removed panel gives through `get`.
+- `panel_walk.ts` `kept`: a panel found once under a parent and found again only when a read of it gives null, which is what a removed panel gives through `tryGet`.
 
 - `dealt-picks.ts` `dealtPickMean`: the mean over the 600 dealt sets of the pick model's best utility. The dealt sets repeat about 60 cards, so each card is ruled once on its own (`aloneOf`: score before build fit, tier, summed terms, next-pick chance, shrunk win rate) and a set only adds what depends on its three cards together (`topUtility`: build fit shares from the three chances, the Enhanced beat, the best other card). It gives the same number as ruling each set whole, which `npm run golden -- --diff` and `npm run yardstick` check; in Node without the JIT a logged draft fell from 32 ms to 13 ms.
 - `rule.ts` `ruleCall`: the engine is asked with no re-roll left because only its ranked cards are used; with one left it also values a fresh draw of every set (`expectedBestOfSet`), which the call never read.
@@ -396,13 +395,13 @@
 - `fit-table.ts` `CardTerms.fixed`: a card's utility is a sum of one term per input; every term but four is the same in every set the card is dealt into, so they are summed once per card (`termsOf`) and `utilityIn` adds the four that depend on the set. The sum is added in another order than `utility` does, so the last bits can differ; the calls are equal on every logged draft (`npm run golden -- --diff`) and every yardstick set.
 - `tick-log.ts` `tickEnd`: a tick of 8 ms or more writes `SBH slow` with its ms, draft, round, phase, the gap since the tick before and the ms spent in each part (reads, ahead, advise, draw, hover, pips, bonus, warm; `lap` closes a part). At most 200 a round. Hidden ticks are logged too, since a slow pip read is felt the same.
 - `tick-log.ts` `sayPerf`: `SBH perf` is written when the draft closes, not only at the next round's start, so the last round of a match has one. `over4ms` counts ticks of 4 ms or more, `over8ms` of 8 ms or more, `visibleS` the seconds the panel was up.
-- `draft-log.ts` `logUsedReroll`: when the set changes inside one round and choice and the old set was not picked from, the user re-rolled; `SBH reroll` is written with `used: true`, the round, the choice text, the cards before and after and the re-rolls left. A called re-roll writes `SBH reroll` with `plate`, as before.
+- `draft-log.ts` `logUsedReroll`: when the set changes inside one round and choice and the old set was not picked from, the user re-rolled; `SBH reroll` is written with `used: true`, the round, the choice text, the cards before and after and the re-rolls left. It answers whether it was one: the set a re-roll brings on round 1 choice 1 does not start a match, so the picks and ability points kept so far stay (`seen.rerolled`). A called re-roll writes `SBH reroll` with `plate`, as before.
 - `engine.ts` `itemById` (vendor/app): the items of an input are looked up in a map by id made once per input, the first of a repeated id kept as `find` did; `scoreOffer` searched the 200-item list for each card and owned item.
 - `dealt-picks.ts` `topUtility`, `fillAbove`: the per-set work fills arrays kept at module level and finds the best and second-best value of the set in one pass, so a set builds no objects. Its sets are walked by index with one card list filled again for each set.
 - `fit-table.ts` `termsOf`, `utilityIn`: the term formula is written out in both instead of called a term, and the four set inputs are skipped by comparing their index.
 - `card-deal.ts` `redrawSteps`: each place in a pool and card position has one `Dealt` object, used in every set dealt there.
 - `rule.ts` `splitRow`: the enhanced split rows are read from a map by item made once per row list; `shrunkRate` searched about 150 rows for each dealt card.
-- `hud.ts` `iconAt`: the 16 `ModIcon` panels of the owned grid are kept once found and looked up again only when one is no longer valid; the grid was searched 16 times on every read of the owned items.
+- `hud.ts` `iconAt`: the 15 `ModIcon` panels of the owned grid are kept once found and looked up again only when one is no longer valid; the grid was searched once a slot on every read of the owned items.
 - `main.ts` `tick.entered`: the argument and time of the last `CitadelItemDraftEnterState`, logged with each bonus ask so a match shows which state the game was in when a face-down read worked.
 
 ## Bonus names: read before the card's number draws
