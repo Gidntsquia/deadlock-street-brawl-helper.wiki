@@ -1,22 +1,23 @@
 # Code Notes: scripts
 
 > What the code directly under `scripts/` (build, report, replay, checks) cannot show: reasons, file formats, where numbers come from.
-> The code carries no comments. Add or change an entry here in the same change as the code it is about.
+> At most one comment of two lines stands in a file; every other reason is here. Add or change an entry in the same change as the code it is about.
 > Entry form: file, symbol, fact. Other pages: Code-Notes-src, Code-Notes-scripts-train, Code-Notes-tests.
 
 ## Constraints
 
 - `main.ts` `rawDir`: the CSDK resource compiler could not be run on this machine (wiki page Mod-How-It-Works), so this repo writes the compiled files itself: its nodes go into the layout tree of a copy of the game's own compiled layout.
 - `patch.ts` `LayoutPatch`: nothing of Valve's is stored in the repo; layout edits and the class table are applied to the user's own extracted copy at build time.
-- `main.ts` `refuse`: the build stops on a script that holds a purchase listener, a focus call, or a listener or panel on a card: the first three crashed the game in testing and none is ever part of the mod. It checks the minified and the plain scripts.
+- `main.ts` `refuse`: the build stops when the stylesheet or a script, minified or plain, names one of the three things that crashed the game: the two purchase events and a focus call. It looks for the names only; a listener or panel on a card is not looked for.
 - `main.ts` `packVpk`: two vpks from the same sources. The shipped one holds scripts with whitespace minified (names are kept, so a game error still names the function) and must stay under `MINIFIED_CAP`, 6,055,488 bytes, which is 20% under the 0.5.20 vpk (7,569,360). The plain one in build/plain/ is the fallback if Panorama ever refuses the minified script; its cap is the game's own 7,557,186. Both must decompile back to the sources that went in.
 - `main.ts` `keepCopy`: the game writes console.log afresh at each start, so the report keeps a dated copy and the watcher's logs/sbh-live.log holds the lines from before a restart.
-- `log.ts` `parseLog`: the mod's log lines are `SBH <kind> n/m: <json>` in the game's console.log; long values come in chunks and are joined back here.
+- `log.ts` `parseLog`: the mod's log lines are `SBH <kind> n/m: <json>` in the game's console.log; long values come in parts of 400 characters and are joined back here. Every reader of a log goes through it.
 - `tree.ts` `T`: binary KeyValues3 version 5 encodes the RED2 and LaCo blocks of the game's compiled Panorama files; the format reference is ValveResourceFormat's BinaryKV3 (MIT).
+- Gone from `main` and still on the branch `loop-tools`: `draftBack`, `VPK_040_BYTES`, `withNamedLog`, `Played`, `PLAN_DRAFTS`, `WITCHMAIL_DRAFT`, `PRISM_DRAFT`, `infernusTable`. Their notes are in this page as of commit 5b79cac.
 
 ## scripts/build/bundle-data.ts
 
-- `bundle-data.ts` `cssClasses`: item class name to its top-level `m_strCSSClass` in the user's decompiled abilities.vdata, '' when it has none.
+- `bundle-data.ts` `topFields`: one reader of a named field of each top-level entry of the decompiled abilities.vdata: `m_strCSSClass` for the class rows ('' when an item has none) and `m_TargetAbilityEffectsToApply` for the imbue flags.
 - `bundle-data.ts` `imbueFlags`: true when the item cannot go on ability 4, for every item whose `m_TargetAbilityEffectsToApply` is an imbue flag.
 - `bundle-data.ts` `imbueData`: only imbue items and only the hero's own four abilities, by bar number.
 - `bundle-data.ts` `abilityOrders`: read from data/ability-orders.json (npm run abilities); {} before that file is made.
@@ -30,7 +31,7 @@
 ## scripts/build/bundle-mod.ts
 
 - `bundle-mod.ts` `draftScript`: the bundle carries one version, the mod's, so comment lines of the app's engine that date a change by an app version are cut; the tests use this build too. `minify` strips whitespace only.
-- `bundle-mod.ts` `plainScript`: the names and imbue scripts are bundled as one plain script each (no module wrapper), with src/shared inlined.
+- `bundle-mod.ts` `bundled`: the one esbuild call of all three scripts; the names and imbue scripts are wrapped like the draft script, with src/shared inlined.
 - `bundle-mod.ts` `draftScript`: takes the packed data and its file name so a test can bundle the draft script with no game install (`slimData(fullData(), '')`) and not write over the build's slim.json.
 
 ## scripts/build/compile.ts
@@ -54,6 +55,7 @@
 ## scripts/build/extract.ts
 
 - `extract.ts` `EXTRACTED`: the gitignored folder gets the game's decompiled panorama tree, raw compiled copies the build rewrites, the item table (icon class, type, tier, active), and generic_data and heroes for data/draw-rules.json.
+- `extract.ts`: empties the folder first, so a layout the game dropped cannot stay and be patched; stops with what to run or set when the tool or the game is missing.
 
 ## scripts/build/imbue-fetch.ts
 
@@ -96,9 +98,7 @@
 - `main.ts` `nameLayouts`: the layouts that print an item's name beside its icon; the names script is added to them.
 - `main.ts` `picker`: the imbue picker is the popup with the four ability options.
 - `main.ts` `stage`: only the mod's own files are packed, and the result is checked by decompiling it again.
-- `main.ts` `VPK_040_BYTES`: the first release's vpk was 6,508,610 bytes; the build model may add at most 1 MB to it, which gives the cap.
-- `main.ts` `gameCss`: every colour the stylesheet uses must be one the game's own stylesheets use, alpha aside; that also keeps out the teal of the 0.4.0 look, which the game never uses.
-- `main.ts` `draftBack`: the decompiled draft script must hold the engine, or the build stops.
+- `main.ts` `gameCss`: every colour the stylesheet uses must be one the game's own stylesheets use, alpha aside.
 - `main.ts` `gb`: the upload folder holds the zip and the pictures; its texts are the user's own and nothing is uploaded from here.
 
 ## scripts/build/patch.ts
@@ -121,7 +121,7 @@
 
 ## scripts/build/uninstall.ts
 
-- `uninstall.ts` `INSTALL_NAME`: removes exactly the file the direct install added, and only when it is this mod's own build.
+- `uninstall.ts`: removes exactly the file the direct install added, and only when it is this mod's own build. Importing `install.ts` does nothing; only running it installs.
 
 ## scripts/build/vdata-text.ts
 
@@ -140,7 +140,7 @@
 
 ## scripts/check/tells.ts
 
-- `tells.ts` `hits`: counts the files and comments over the limit only; unused exports and files are knip's (`npm run unused`, knip.json) and repeated blocks jscpd's (`npm run duplicates`, .jscpd.json, 70 tokens), all three inside `npm run check`.
+- `tells.ts`: counts the files and comments over the limit only; unused exports and files are knip's (`npm run unused`, knip.json) and repeated blocks jscpd's (`npm run duplicates`, .jscpd.json, 70 tokens), all three inside `npm run check`. knip is told the files npm and the game start, so an export nobody imports is found; the three only the branch `loop-tools` imports (`followed`, `callText`, `readDrafts`) are marked `@public` in `choices.ts` and `sets.ts`.
 
 ## scripts/check/constants.ts
 
@@ -151,6 +151,7 @@
 - `paths.ts` `GAME`: Deadlock's install folder as WSL sees it; override with DEADLOCK_DIR.
 - `paths.ts` `APP`: copies of the Electron app's engine and data files from branch electron-app, kept under vendor/app; override with APP_DIR.
 - `paths.ts` `etStamp`: the US Eastern wall clock as `2026-12-07 01:42`, or `2026-12-07-0142` for a file name.
+- `paths.ts` `LOGS`: the gitignored logs folder; `SBH_LOGS` points a run at another one, as a worktree needs.
 - `paths.ts` `STAMP`: when the build was made (ET), shown on the menu line and in the `script` log line to tell two builds of one version apart; SBH_STAMP fixes it for byte comparisons.
 
 ## scripts/report/analyse.ts
@@ -160,7 +161,7 @@
 - `analyse.ts` `Analysis`: `slots` holds each grid slot's last naming route; `version` is the last `start` line's; `extra` covers bonus pictures, buyable points and cost outside drafts.
 - `analyse.ts` `DIAG_KINDS`: the line kinds REPORT.md prints whole under Diagnostics: what one match says about hover, pips, card timing and script cost.
 - `analyse.ts` `imbueRow`: made on first sight of an item on a hero; later lines of the same item only mark the picker.
-- `analyse.ts` `takeDraft`: a first draft past round 1 or choice 1 means the script started mid-match after a game restart, so the earlier lines are only in the watcher's copy.
+- `analyse.ts` `takeDraft`: a first draft past round 1 or choice 1 means the script started mid-match after a game restart, so the earlier lines are only in the watcher's copy. The column `same` compares the logged call with the replay of the rules the line's own version ran; `owned ids` are the owned items' ids.
 
 ## scripts/report/boxes-html.ts
 
@@ -171,8 +172,8 @@
 - `boxes-page.ts` `centsOf`: reads a hover line such as `Label -1.65` as hundredths.
 - `boxes-page.ts` `drawnOf`: every `SBH draft` line is one drawing of the plates, because a set is drawn again when an owned item or a bonus name is read.
 - `boxes-page.ts` `drawOne`: the suggested card is the highest win value, the first slot on a tie, which is the card the plates would mark with no re-roll; the script exits 1 when a best-now line is not that card's box total.
-- `boxes-page.ts` `drawings`: the caches both rules share are filled before any call is timed, so the printed added ms compare like for like.
-- `boxes-page.ts` `abilityReplay`: replays the log's `SBH ability` lines a round at a time against the marks at the round's start; the script exits 1 when a round's marks are not its purchases.
+- `boxes-page.ts` `drawings`: the caches are filled by one call before any is timed.
+- `boxes-page.ts` `abilityReplay`: replays the log's `SBH ability` lines a round at a time against the marks at the round's start, each match with its own hero; the script exits 1 when a round's marks are not its purchases.
 
 ## scripts/report/call-time.ts
 
@@ -185,28 +186,25 @@
 - `choices.ts` `choicesOf`: a set's last `draft` line is its reads, since a redraw carries items and bonus names read since. The outcome is that draft's `pick` line, or a re-roll when the next draft has the same round and choice with other cards; the set keeps the re-roll count it opened with.
 - `choices.ts` `followed`: true for the card to take, the card marked beside it as a close call, or the re-roll.
 - `choices.ts` `choiceKey`: time, hero, cards and what was done identify one choice in any log that holds it.
-- `choices.ts` `withNamedLog`: a choice both hold takes the named log's name and draft number, so a log kept under plans/ is found by name even when a saved log is a longer copy of it.
-- `choices.ts` `savedChoices`: logs are read oldest first; a choice two logs both hold counts once.
-- `choices.ts` `Played`: `rules` holds the two builds' rules, earlier first; a call counts as followed for either card of a close call, and separately by the first card only.
+- `choices.ts` `savedChoices`: logs are read oldest first (`savedLogs`); a choice two logs both hold counts once. `loop-tools` passes its own `parse`.
 - `choices.ts` `OldCalls`: data/old-log-calls.json holds what each build before the current rules called on every logged draft (call, scores, tie), keyed by time, hero, cards and outcome and frozen when the old rules were deleted; the report reads a draft of an old build from it and replays only drafts of the current rules. Draft lines that share a key share one entry.
 
 ## scripts/report/golden.ts
 
-- `golden.ts` `--diff`: compares what the player would see (call, plate cells, hover lines, re-roll box, `SBH draft` line, pill marks for heroes with a high-elo order) with the recorded file and exits 1 on any difference.
+- `golden.ts` `--diff`: compares what the player would see (call, plate cells, hover lines, re-roll box, `SBH draft` line, pill marks for heroes with a high-elo order) with build/golden.json and exits 1 on any difference. The `plan` and `rounds` of a pips entry stay in the file though nothing shows them.
 
 ## scripts/report/high-elo.ts
 
-- `high-elo.ts` `PLAN_DRAFTS`: the log and drafts the report always reads.
 - `high-elo.ts` `Screen`: follows the screens format of docs/report-style.md in claude-config: a title, a one-sentence Answer, and lines that are each a full sentence.
 - `high-elo.ts` `tiedNames`: cards tied for the first card at 2 decimals, the first card first.
 - `high-elo.ts` `AbilityOrdersFile`: what the Ability order screen reads of data/ability-orders.json (npm run abilities); `model` lists heroes with no order of `min` matches, which keep the model's marking.
-- `high-elo.ts` `highEloScreens`: reads data/yardstick.json as npm run yardstick:full wrote it; the first screen is the title screen and the Ability order screen comes last when the orders file is there. No account id is read or printed.
+- `high-elo.ts` `highEloScreens`: reads data/yardstick.json as npm run yardstick:full wrote it and the drafts of every saved log; the first screen is the title screen and the Ability order screen comes last when the orders file is there. No account id is read or printed.
 - `high-elo.ts` `screensMd`: the title line is `# High-elo drafts`, the date and the title; each other screen is a heading one level lower, and REPORT.md's section sits one level lower again.
 
 ## scripts/report/lag.ts
 
 - `lag.ts` `lagMatches`: a match starts at an `SBH start` line or at a first draft of round 1 (round 1, choice 1, not a redraw), because one load of the script can span several matches. A perf line counts for the match before it.
-- `lag.ts` `BEFORE`: the 0.5.20 figures of logs/console-2026-12-16-1827.log, for the calls with a re-roll left: engineMs median 784.5 and max 1,179 on new sets, 725 on redraws, maxMs 226, 794 and 873 and over8ms 1, 8 and 8 in its three perf lines, the pill walk 724 ms in one step.
+- `lag.ts` `BEFORE`: the 0.5.20 figures of logs/console-2026-12-16-1827.log, for the calls with a re-roll left: the call's work median 784.5 and max 1,179 ms on new sets, 725 on redraws, the longest tick 226, 794 and 873 ms and the ticks of 8 ms or more 1, 8 and 8 in its three perf lines, the pill walk 724 ms in one step.
 - `lag-rounds.ts` `detailMd`: per round of a match, the ticks, the ticks of 4 ms and of 8 ms or more, the longest tick, the jobs with their pieces over 4 ms and the longest piece, from the `SBH perf` and `SBH job` lines. The user reported lag spikes in round 1 only, and a per-match figure hid them.
 - `lag-rounds.ts` `detailMd`, `What the slow moments were doing`: one row per phase and part from the `SBH slow` lines and the `slow` lists of the `SBH job` lines, with the count and the longest; `none` when a match has no slow moment.
 - `lag-rounds.ts` `BEFORE_SHOWN`: the 0.5.22 figures of the user's match for the time from cards known to call shown, 0.60 to 0.66 s on most sets and 1.26 and 1.22 s on round 1's sets 2 and 3; the column beside it is the same time in the match reported.
@@ -216,7 +214,7 @@
 ## scripts/report/log-watch.ts
 
 - `log-watch.ts` `keeps`: a kept line is a mod line or any Panorama script line.
-- `log-watch.ts` `State`: `offset` is always the end of a whole line; `head` is the source's first bytes in hex, and a different start means the game wrote a new file.
+- `log-watch.ts` `LogFollower`: `offset` is always the end of a whole line; `head` is the source's first bytes in hex, and a different start means the game wrote a new file.
 - `log-watch.ts` `raw`: every line of the source, kept or not, so after a crash the game's last lines are here even once the game has started again.
 - `log-watch.ts` `poll`: a missing source means the game is not running or the drive is absent, so it tries again next time; half a line waits for the rest, and a line longer than a chunk is not a probe line.
 
@@ -224,55 +222,48 @@
 
 - `log.ts` `LogValue`: which fields are present depends on the line's kind, and only those the scripts read are named; `ability` is a bar number on an ability line and an ability name on an imbue line.
 - `log.ts` `Line`: `at` is the clock text (`12/07 11:27:01`), '' when the line has none; `value` is null when the JSON did not parse or a chunk is missing.
+- `log.ts` `savedLogs`: the console logs kept by `keepCopy`, in the order of their dates.
 
 ## scripts/report/main.ts
 
 - `main.ts` `screenHtml`: a page exactly one phone screen tall: 390x844 css px, 780x1688 at 2x.
-- `main.ts` `chooseLog`: uses the watcher's file when it holds more mod lines of the same sitting; a watcher file whose last line is older than console.log's first is an earlier match and is never used.
+- `log.ts` `chooseLog`: uses the watcher's file when it holds more mod lines of the same sitting; a watcher file whose last line is older than console.log's first is an earlier match and is never used. Log clocks carry no year, so December against January is compared by month (`earlier`).
 
 ## scripts/report/markdown.ts
 
-- `markdown.ts` `WITCHMAIL_DRAFT`: the match whose draft called enhanced Vampiric Burst over Witchmail (Solomon).
-- `markdown.ts` `PRISM_DRAFT`: the same match's draft where a re-roll was called on Prism Blast.
 - `markdown.ts` `plateDelay`: `<min>-<max> ms` over the drafts' first draws, redraws left out.
 - `markdown.ts` `fit`: the phone screens hold at most 10 screens of at most 60 words; the longest value is cut until the label lines fit.
 - `markdown.ts` `screens`: every line is `Label: value`; one screen per imbue suggestion (at most 4 when drafts differ too), the differing drafts in what is left.
 - `markdown.ts` `differed`: a pick of either card of a close call follows the call.
-- `markdown.ts` `highElo`: the log the screens name may be kept only under plans/ (gitignored) or in logs/ inside a longer copy of the same session; its choices count once.
 
 ## scripts/report/marks.ts
 
-- `marks.ts` `ModelEval`: data/model-eval.json, the build model's held-out agreement.
 - `marks.ts` `beforeMarks`: true for logs written before the ability marks existed.
-- `marks.ts` `MarkExtras`: `marked` counts pills on each draft's first pips line; `buyableBy` says whether buyable came from the game's pill classes or the unlock order, since older logs carry no class; `idle` is null when the log does not tell.
+- `marks.ts` `MarkExtras`: `marked` counts pills on each draft's first pips line; `idle` is null when the log does not tell. Buyable comes from the game's pill classes, or from the unlock order on older logs, which carry no class; the report names which it read.
 - `marks.ts` `readBonus`: a redraw of the same draft counts too, as the tooltip names a bonus item only once the cursor is on it.
 - `marks.ts` `readPips`: at a draft the game shows no pill as buyable yet and the marks are the whole round's plan, so a pill above a marked one counts. With no class logged, a pill is buyable only when the one below it is bought.
 - `marks.ts` `readPerf`: old logs have no hidden count, so the span before the first round label counts as outside drafts.
-- `marks.ts` `infernusTable`: Infernus's tier-4 items at full popularity weight, at half, and as the current build ranks them (a fifth, less unbacked popularity).
-- `marks.ts` `WinnerPicks`: data/winner-picks.json, how often each hero's winners picked each item.
-- `marks.ts` `gapList`: lists items whose advised rank and winners' pick rank differ by 5 places or more; winners in the top quarter by badge when the data has a badge, else every winner.
 
 ## scripts/report/pictures.ts
 
-- `pictures.ts` `APP_LABEL`: labels the app's half of the comparison picture; the app's plates come from the app's engine on the logged reads, placed by the app's own `cardSquares` and `plateGeometry`.
+- `pictures.ts` `APP_LABEL`: labels the app half of the comparison picture: the app's plate places (`cardSquares`, `plateGeometry`) with the mod's own call on the logged reads.
 - `pictures.ts` `OFF_BLACK`: the game's colours come from citadel_base_styles.css and the oracle font from the install.
 - `pictures.ts` `clock`: seconds since the year began, for a log clock (`12/07 11:27:01`) or an OBS file name (`2026-12-07 11-06-31.mkv`).
 - `pictures.ts` `shots`: one shot per draft line, redraws too, because the report counts each as a row; a line with no clock or from before the recording gets the recording's first frame.
 - `pictures.ts` `barCrop`: the ability bar's part of the frame is the lower middle, where the pips show while Tab is held.
-- `pictures.ts` `tealPerSecond`: counts teal (#2ec4b6, within 45 per channel) pixels in each second's bar crop; of the 40 seconds after a round's last draft the frame with the most teal is used.
+- `pictures.ts` `tealPerSecond`: counts teal (#2ec4b6, within 45 per channel) pixels in each second's bar crop; of the 40 seconds after a round's last draft the frame with the most teal is used. A video ffmpeg cannot read stops the run with its error.
 - `pictures.ts` `appFilter`: ffmpeg draws boxes for the plates and the veil, though the app draws the veil and the take mark as circles.
 - `pictures.ts` `newFilter`: `at` gives the seconds into the clip each card's drawing starts, for the README GIF, fading in over 0.3 s like the mod; the glow is rings fading outwards with a solid ring inside.
 - `pictures.ts` `findVideo`: the newest recording that started before the first draft.
-- `pictures.ts` `appCall`: runs as the game runs it, with the build-fit model and the item pictures.
 - `pictures.ts` `writePictures`: a time past the end of the recording gives its last frame; with no teal anywhere the bar picture is taken three seconds after the round's last draft line.
 
 ## scripts/report/replay.ts
 
 - `replay.ts` `replayCall`: `over` replaces any of the packed tables or sets the deal seed. `replayGap` is the pick gap alone, for the keep-value fit.
-- `replay.ts` `AppCall`: scores are at 2 decimals, null for an unread card.
+- `replay.ts` `OldCall` (choices.ts): scores are at 2 decimals, null for an unread card.
 - `replay.ts` `loadCommittedOnly`: loads from committed files with no extracted game files; the class table stays empty, which no call reads.
-- `replay.ts` `ImbueLookup`: matches and wins come from data/imbue.json; [] when there are none.
-- `replay.ts` `fullDataOnce`: loaded once because the report's Infernus table and gap list both read it.
+- `replay.ts` `imbueLookup`: matches and wins come from data/imbue.json; [] when there are none.
+- `replay.ts` `fullDataOnce`, `sides`: the full data and each hero's input are made once a process, since every reader of a log replays hundreds of drafts.
 
 ## scripts/train/lbfgs.ts
 
