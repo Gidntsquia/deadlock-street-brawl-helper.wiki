@@ -1,7 +1,7 @@
 # Code Notes: tests
 
-> What the tests in `scripts/__tests__/` and `src/draft/__tests__/` cannot show: where a fixture comes from, a number worked by hand, why a case exists.
-> The code carries no comments. Add or change an entry here in the same change as the test it is about.
+> What the tests cannot show: where a fixture comes from, a number worked by hand, why a case exists. A test sits in the `__tests__` folder beside the code it tests, under `src/draft/core/`, `scripts/build/`, `scripts/check/`, `scripts/report/`, `scripts/train/` and `scripts/train/rounds/`.
+> At most one comment of two lines stands in a file; every other reason is here. Add or change an entry in the same change as the test it is about.
 > Entry form: file, symbol or the first words of the test's title, fact. Other pages: Code-Notes-src, Code-Notes-scripts, Code-Notes-scripts-train.
 
 ## Constraints
@@ -15,7 +15,8 @@
 
 ## scripts/build/__tests__/small-scripts.test.ts
 
-- `small-scripts.test.ts` `5 a tick`, `3 a tick`: counted by running the scripts of 0.5.20 in the same fake: over 10 unchanged ticks the names script made 50 `GetParent` and 10 `FindChildTraverse` calls, the imbue script 50 and 30. Both logged the same lines as now.
+- `small-scripts.test.ts` `an unchanged tick`: over 10 unchanged ticks the names script of 0.5.20 made 50 `GetParent` and 10 `FindChildTraverse` calls and the imbue script 50 and 30, counted in the same fake; now they make none. Both logged the same lines as now.
+- `fake-panorama.ts` `testScript`: the bundled draft script on committed data, built once a test file into its own slim file, so the tests need no game install and no file of another test is written over.
 
 ## scripts/build/__tests__/draft-screen.test.ts
 
@@ -58,11 +59,22 @@
 
 - `fit-pairs.test.ts` `made`: hero 1 sees cards 10 and 20; against enemy 7 he keeps 20, otherwise 10.
 
+## scripts/train/__tests__/fetch-errors.test.ts
+
+- `fetch-errors.test.ts`: the faults that once lost data: a job polled 400 times and stored as failed, an API error stored as a match with no items, and a query sent again without end. The waits run on a fake `setTimeout`.
+
+## scripts/train/__tests__/duel-values.test.ts
+
+- `duel-values.test.ts`: an item whose Enhanced copy raises a conditional property must count neither value; data/duel-values.json is not read here.
+
+## scripts/train/__tests__/made-drafts.ts
+
+- `made-drafts.ts` `FIX`: the saved match 149525546 without account ids; `madeSet` and `match` make one set and one match with only the fields a test names.
+
 ## scripts/train/__tests__/fit.test.ts
 
 - `fit.test.ts` `made-up sets where one card is always kept`: hero 1 always keeps card 20 and hero 2 keeps 30 over 40; hero 3 has no set, so only the card's strength across heroes puts 20 first for him.
 - `fit.test.ts` `a context input that decides the kept card`: every set offers the same three cards and the kept one has the highest first input, so without the input Y1 is about 1 in 3; an input that never varies gets no weight.
-- `fit.test.ts` `two more inputs against the best other card`: by hand, card 101 is half plus 0.1 times 1, card 202 is 0.25 plus 1.5 (enemy 7) minus 0.1, card 303 is -0.75 (owned 105) minus 0.2; enemy 9 is not in the match.
 
 ## scripts/train/__tests__/lbfgs.test.ts
 
@@ -70,13 +82,11 @@
 
 ## scripts/train/__tests__/qualifying.test.ts
 
-- `qualifying.test.ts` `the metadata: who qualifies`: account 2 has 11 earlier games on hero 12: 9 before the window plus 90 and 95 inside it, while 120 comes after the match. Accounts 5 and 6 are both on hero 15 and cannot be joined.
 - `qualifying.test.ts` `the tie margin`: a bin outside 2 SE does not stop a wider bin inside it from being chosen.
 
 ## scripts/train/__tests__/sets.test.ts
 
 - `sets.test.ts` `2463960640`: round 2 choice 2 opened after the choice-1 card was bought at 293 s; its own kept card was bought at 297 s, 0.4 s after choice 3 opened (296.6 s), so it is owned only from round 3 on.
-- `sets.test.ts` `draftMatch`: a made-up match with one qualifying player per hero, each with one set of three plain cards and a kept card.
 
 ## scripts/train/__tests__/yardstick.test.ts
 
@@ -91,7 +101,6 @@
 ## src/draft/core/__tests__/call.test.ts
 
 - `call.test.ts` `a win table that favours a card the old fit did not`: the set is scored by the older pick model's table (data/fit-table.json) to find its first card, then a made win table gives another card the highest value and `callFor` must return that card.
-- `call.test.ts` `the same set gives the same call twice`: the deals are seeded by round, choice and the held ids.
 - `call.test.ts` `the deal estimate of a set is computed once`: another set is called first so the count starts from a miss; the redraw adds a bonus name to one card, which must not compute again, and its call is then compared with one computed afresh after the cache was replaced.
 
 ## src/draft/core/__tests__/card-deal.test.ts
@@ -117,7 +126,7 @@
 - `pip-plan.test.ts` `ORDER`: the hero order is 1:1 and 2:1 in round 1, 3:1 and 1:2 in round 2, the rest later.
 - `pip-plan.test.ts` `AP`: points handed out per round in these cases: 2 in round 1, 3 more in round 2.
 - `pip-plan.test.ts` `the marks are everything the points of the round buy`: by round 2 the game shows only tier 1 pills as affordable, yet 1:2 is marked because it opens once 1:1 is bought; it was once left out until then.
-- `pip-plan.test.ts` `a 12-point order becomes the round`: the game hands out 6, 6, 5, 5, 10 points; the first pill that does not fit ends the walk even when a cheaper one later would.
+- `pip-plan.test.ts` `an order of 12 pills`: the game hands out 6, 6, 5, 5, 10 points; the first pill that does not fit ends the walk even when a cheaper one later would.
 
 ## src/draft/core/__tests__/plate-text.test.ts
 
@@ -126,15 +135,14 @@
 
 ## src/draft/core/__tests__/rule.test.ts
 
-- `rule.test.ts` `LEECH`: the two bonus drafts of the 16:06 ET match of 2026-12-07 (hero 66), as the mod logged them.
 - `rule.test.ts` `LEECH`: the Leech draft of the 16:06 ET match of 2026-12-07 (hero 66); Leech uses up the owned Spirit Lifesteal.
 - `rule.test.ts` `the tooltip over a bonus picture`: a name of another tier than the item used up is not this card's bonus, and the average stands.
-- `rule.test.ts` `on a made-up hero`: the item 4 points under the mean has its whole gap in the below row; the one 3 points over has none there.
+- `rule.test.ts` `on a made-up hero`: three items 6 points over, at and 6 points under the mean give one clear take; two alike at 3 points over give a close call.
 
 ## src/draft/core/__tests__/scoring.test.ts
 
-- `scoring.test.ts` `popularity that neither wins nor the kit back`: checked at weight 0.2, a tenth at the old weight of a half.
-- `scoring.test.ts` `a win rate is pulled toward its prior`: 3000 matches against a prior of 500 shrink 6 points to a little over 5, at 10 score points per point of win rate.
+- `scoring.test.ts` `popularity that neither wins nor the kit back`: read on every item of a real hero (13): the amount is never negative and is taken off whole.
+- `scoring.test.ts` `a win rate is pulled toward its prior`: the same 20 points over the mean on 50 matches moves the rate under 3 points and on 50,000 over 15. An Enhanced row has a prior of fewer matches.
 
 ## Call, close mark and repair tests
 
@@ -157,7 +165,13 @@
 
 - Reads the `SBH bonusowned` line into the draft that picked the unread bonus card.
 
-## scripts/report/__tests__/slices.test.ts
+## scripts/report/__tests__/
+- `log-line.ts` `line`: one log line as the game writes it, for tests that make a log up.
+- `choose-log.test.ts`: the watcher's file of December 31 is newer than a console.log of January 1 only by its text; log clocks carry no year.
+- `restart.test.ts`: the same draft number in two game starts of one log; each pick and pill must join the draft of its own start.
+- `boxes-page.test.ts`: two matches of one log on different heroes, each replayed with its own hero's order.
+
+## src/draft/core/__tests__/slices.test.ts
 
 - `slices.test.ts` `sliced`: the fake clock moves a fixed number of ms at each step, so a slice's length is exact. The second logged set is called between the sliced and the unsliced call of the first, so the unsliced one is computed and not read from the estimate cache.
 - `draft-events.test.ts`: the first draft's `aheadMs` is above its `engineMs` because the estimate ran while the fake cards waited out the reveal; a name added to `sbh_names` afterwards must not log a second draft line.
@@ -167,10 +181,10 @@
 
 - `slices.test.ts` `at 1 ms a step`: with the fake clock at 1 ms a step no piece of a logged set's estimate may pass 4 ms, and the test also wants more than 400 pieces as proof the estimate was cut up at all, which is why a change that pauses once every 8 deals fails it.
 - `lag-lines.test.ts`: `msPerRead` makes every panel read cost fake time, so one tick is slow on purpose and the draft must write `SBH slow` with its parts, `SBH job` for the setup, warm and call jobs, `SBH perf` when the panel closes, and `SBH reroll` with `used: true` when the fake set is swapped inside one choice. The warm estimate test reads `estimates` from the job lines: 1 more than without the warm-up, and the first real call equal.
-- `lag-lines.test.ts` `16`: the owned grid has 16 `ModIcon` slots; the count test allows 16 lookups for the first read and none on later ticks.
+- `lag-lines.test.ts` `16`: a tick reads 8 owned slots and looks up 2 panels in each, so 16 lookups; the slots themselves are kept from the tick before. An icon that went away costs one more.
 - `bonus-stages.test.ts`: the fake game answers a bonus picture's `onmouseover` only at the stage a test names (`onPanelEvent`, fake-panorama.ts). The tick is 50 ms, so the reveal is seen at about 450 ms and the plate is checked at 470 ms, not 440.
 - `bonus-stages.test.ts` `never read`: only the bonus card's plate is held, and it draws when 400 ms have passed since its reveal, with `SBH platewait` ending `ran out`.
-- `bonus-value.test.ts` `stage order`, `early refund`: an early stage that gets no tooltip in 200 ms is a refund and is not asked again; the shown stage still has its six tries.
-- `small-scripts.test.ts` `unseen after an ask`: the tooltip stays hidden for 0.3 s after `sbh_ask` clears even when it shows a name the ask did not expect.
+- `bonus-value.test.ts` `asked face down`, `a failed face-down or turning try`: an early stage that gets no tooltip in 200 ms is a refund and is not asked again; the shown stage still has its six tries.
+- `small-scripts.test.ts` `keeps the tooltip unseen`: the tooltip stays hidden for 0.3 s after `sbh_ask` clears even when it shows a name the ask did not expect.
 - `lag.test.ts`: the report's round tables, the slow-moment table and the bonus line are built from made-up log lines, one match with slow moments and one with none.
 
